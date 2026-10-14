@@ -1,6 +1,8 @@
 import psycopg
 import os
 import subprocess
+import UserAuth
+import secrets
 from sshtunnel import SSHTunnelForwarder
 
 from dotenv import load_dotenv, dotenv_values
@@ -34,12 +36,13 @@ session_id = None
 # Main UI Loop
 
 def main(db):
-    login_screen()
+    login_screen(db)
     clear_screen()
+    main_menu(db)
 
 # Login and Account Creations
 
-def login_screen():
+def login_screen(db):
     clear_screen()
     
     print("You are not currently logged in.\n")
@@ -56,7 +59,16 @@ def login_screen():
             password = get_string_from_user("Enter password: ")
             
             # TODO attempt login
-            success = True
+            user = UserAuth.login(username, password, db)
+            if user:
+                success = True
+                global session_id
+                session_id = secrets.token_urlsafe(16)
+                global current_username
+                current_username = user
+                print("Logged in as " + current_username)
+            else:
+                print("Invalid username or password.\n")
     else:
         clear_screen()
         print("Creating Account\n")
@@ -74,10 +86,15 @@ def login_screen():
             # TODO attempt account creation
             success = True
 
+# Main Menu (placeholder for now)
+def main_menu(db):
+    print(f'Welcome {current_username}!')
+    print('Press 1 to Exit.')
+    choice = get_integer_from_user(min_bound=1, max_bound=1)
+
 # ==========
 # HELPER METHODS
 # ==========
-
 def clear_screen():
     if USE_SUBPROCESS:
             if os.name == 'nt':
@@ -129,5 +146,6 @@ try:
         main(curs)
 
         conn.close()
-except:
+except Exception as e:
+    print(e)
     print("Connection failed")
