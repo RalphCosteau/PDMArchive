@@ -24,8 +24,8 @@ USE_SUBPROCESS = True
 # DYNAMIC APPLICATION VARIABLES
 # ==========
 
-username = None
-session = None
+current_username = None
+session_id = None
 
 # ==========
 # APPLICATION SCREEN METHODS
