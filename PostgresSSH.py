@@ -1,7 +1,9 @@
+import datetime
 import psycopg
 import os
 import subprocess
 import UserAuth
+import UserCreation
 import secrets
 from sshtunnel import SSHTunnelForwarder
 
@@ -75,16 +77,42 @@ def login_screen(db):
         
         success = False
         while not success:
-            username = get_string_from_user("Choose username: ")
-            password = get_string_from_user("Choose password: ")
+            user_info = []
+
+            username = get_string_from_user("Enter username: ")
+            user_taken = UserCreation.check_username_taken(username, db)
+            if user_taken:
+                print("Username taken\n")
+                continue
+
+            user_info.append(username)
+
+            password = get_string_from_user("Enter password: ")
             confirm = get_string_from_user("Confirm password: ")
-            
             if (password != confirm):
                 print("Passwords do not match!\n")
                 continue
-            
+            else:
+                user_info.append(password)
+
+            first_name = get_string_from_user("Enter first name: ")
+            user_info.append(first_name)
+
+            last_name = get_string_from_user("Enter last name: ")
+            user_info.append(last_name)
+
+            email = get_string_from_user("Enter email: ")
+            user_info.append(email)
+
+            creation_date = datetime.datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+
+            user_info.append(creation_date)
             # TODO attempt account creation
-            success = True
+            create_user = UserCreation.new_user(user_info, db)
+            if create_user:
+                success = True
+                session_id = secrets.token_urlsafe(16)
+                current_username = username
 
 # Main Menu (placeholder for now)
 def main_menu(db):

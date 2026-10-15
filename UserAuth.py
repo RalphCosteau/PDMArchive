@@ -1,4 +1,3 @@
-import psycopg
 import hashlib
 
 def login(username, password, cursor):
