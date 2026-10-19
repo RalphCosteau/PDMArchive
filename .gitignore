@@ -4,3 +4,5 @@
 /.venv
 # Editor-based HTTP Client requests
 /httpRequests/
+# Pycache because it's a repository-ruining pain
+__pycache__/
