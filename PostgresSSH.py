@@ -152,10 +152,6 @@ def get_string_from_user(prompt: str = ": ", min_length: int | None = None, max_
             print(error_message)
             continue
         return value
-    
-    
-    value = input(prompt)
-    return value
 
 # ==================================================================================================== #
 
