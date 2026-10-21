@@ -145,9 +145,13 @@ def get_integer_from_user(prompt: str = ": ", min_bound: int | None = None, max_
             print(error_message)
 
 def get_string_from_user(prompt: str = ": ", min_length: int | None = None, max_length: int | None = None):
-    # TODO min_length and max_length check
-    value = input(prompt)
-    return value
+    error_message = f"Seeking input" if min_length is None and max_length is None else f"Seeking input at least {min_length} characters long" if min_length is not None and max_length is None else f"Seeking input at most {max_length} characters long" if min_length is None and max_length is not None else f"Seeking input between {min_length} and {max_length} characters"
+    while True:
+        value = input(prompt)
+        if (min_length is not None and len(value) < min_length) or (max_length is not None and len(value) > max_length):
+            print(error_message)
+            continue
+        return value
 
 # ==================================================================================================== #
 
