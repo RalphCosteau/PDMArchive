@@ -9,6 +9,29 @@ class SearchType(Enum):
     GENRE = 3
     RELEASE_DATE = 4
 
+def search_user(email, cursor):
+    cursor.execute('SELECT username FROM "user" WHERE email LIKE %s%', (email,))
+    row = cursor.fetchALL()
+    if row:
+        return row
+    else:
+        return None
+
+def follow_user(follower, followee, cursor):
+    cursor.execute('INSERT INTO "follows" (follower, following) VALUES (%s, %s)', (follower, followee))
+    cursor.connection.commit()
+    if cursor.rowcount > 0:
+        return True
+    else:
+        return False
+def unfollow_user(follower, followee, cursor):
+    cursor.execute('DELETE FROM "follows" WHERE follower = %s AND following = %s', (follower, followee))
+    cursor.connection.commit()
+    if cursor.rowcount > 0:
+        return True
+    else:
+        return False
+
 def rate_book(isbn, username, stars, cursor):
     cursor.execute('INSERT INTO "ratings" (isbn, username, stars) VALUES (%s, %s, %s)', (isbn, username, stars))
     cursor.connection.commit()
@@ -24,13 +47,13 @@ def get_ratings(cursor, isbn):
     return ratings
 def sort_books(books, sort_type, asc):
     if sort_type == "generic":
-        books.sort(key=lambda x: (x.title, datetime.datetime.year(datetime.datetime.strptime(x.release_date, "%Y-%m-%d"))), reverse=asc)
+        books.sort(key=lambda x: (x.title, datetime.datetime.strptime(x.release_date, "%Y-%m-%d")), reverse=asc)
     elif sort_type == "title":
         books.sort(key=lambda x: x.title, reverse=asc)
-    elif sort_type == "release_date":
-        books.sort(key=lambda x: datetime.datetime.strptime(x.release_date, "%Y-%m-%d"))
-    elif sort_type == "length":
-        books.sort(key=lambda x: x.length)
+    elif sort_type == "release_year":
+        books.sort(key=lambda x: datetime.datetime.year(datetime.datetime.strptime(x.release_date, "%Y-%m-%d")))
+    elif sort_type == "publisher":
+        books.sort(key=lambda x: x.publisher[0], reverse=asc)
     elif sort_type == "genre":
         books.sort(key=lambda x: x.genre, reverse=asc)
     return books

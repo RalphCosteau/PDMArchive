@@ -1,10 +1,14 @@
 from dataclasses import dataclass
 import datetime
 
+
 @dataclass
 class Rating:
     user: str
     stars: float
+
+def display_rating(rating: Rating) -> str:
+    return f"{rating.user}: {rating.stars} stars"
 
 
 @dataclass 
