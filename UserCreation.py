@@ -1,5 +1,4 @@
 import hashlib
-import psycopg
 
 def new_user(info, cursor):
     username, password, first_name, last_name, email, creation_date = info
