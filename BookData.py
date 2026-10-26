@@ -1,6 +1,8 @@
 from dataclasses import dataclass
 import datetime
 
+from psycopg.rows import T
+
 
 @dataclass
 class Rating:
@@ -11,17 +13,17 @@ def display_rating(rating: Rating) -> str:
     return f"{rating.user}: {rating.stars} stars"
 
 
-@dataclass 
+@dataclass(init=True) 
 class Book:
     isbn: int
     length: int
     title: str
     audience: str
-    genre: str
     release_date: str
-    author: list[str]
-    editor: list[str]
-    publisher: list[str]
-    ratings: list[Rating]
+    genre: list[str] = []
+    author: list[str] = []
+    editor: list[str] = []
+    publisher: list[str] = []
+    ratings: list[Rating] = []
 
 
