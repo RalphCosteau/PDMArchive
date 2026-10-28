@@ -141,9 +141,6 @@ def populate_book(i,cursor) -> Book:
 
     return Book(isbn, length, title, audience, genre,release_date, authors, editors, publishers, ratings)
 
-
-    return book
-
 def search_books(search_type: SearchType, search_value: str, sort_type: SortTypes, asc: bool, cursor):
     books = []
     query = SEARCHQUERIES[search_type.value]%(search_value)
