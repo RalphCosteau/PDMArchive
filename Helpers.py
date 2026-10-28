@@ -1,6 +1,6 @@
 import os
 import subprocess
-
+import datetime
 # Determines whether or not to use subprocess instead of ANSI escape sequences to clear the application screen.
 USE_SUBPROCESS = True
 
@@ -32,4 +32,34 @@ def get_string_from_user(prompt: str = ": ", min_length: int | None = None, max_
         if (min_length is not None and len(value) < min_length) or (max_length is not None and len(value) > max_length):
             print(error_message)
             continue
+        return value
+
+def get_date_from_user(prompt: str = ": "):
+    error_message = '''Please enter a date in the given format 'YYYY-MM-DD' or press Enter for Today's Date:'''
+    while True:
+        value = input(prompt)
+        if(len(value) == 0):
+            return datetime.datetime.now().strftime('%Y-%m-%d')
+        if (len(value) != 10):
+            print(error_message)
+            continue
+        try:
+            value = datetime.datetime.strptime(value, '%y-%m-%d')
+        except ValueError:
+            print(error_message)
+        return value
+
+def get_time_from_user(prompt: str = ": "):
+    error_message = '''Please enter a time in the following format 'HR:MN' or presse Enter for the time right now:'''
+    while True:
+        value = input(prompt)
+        if(len(value) == 0):
+            return datetime.datetime.now().strftime('%H:%M')
+        if (len(value) != 5):
+            print(error_message)
+            continue
+        try:
+            value = datetime.datetime.strptime(value, '%H:%M')
+        except ValueError:
+            print(error_message)
         return value

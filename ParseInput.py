@@ -116,39 +116,6 @@ class view_user_cli_options(Enum):
     VIEW_RATINGS = 4
 
 
-def get_date_from_user(prompt: str = ": "):
-    error_message = '''
-    Please enter a date in the given format 'YYYY-MM-DD' or press Enter for Today's Date:
-    '''
-    while True:
-        value = input(prompt)
-        if(len(value) == 0):
-            return datetime.datetime.now().strftime('%y-%m-%d')
-        if (len(value) != 10):
-            print(error_message)
-            continue
-        try:
-            datetime.datetime.strptime(value, '%y-%m-%d')
-        except ValueError:
-            print(error_message)
-        return value
-
-def get_time_from_user(prompt: str = ": "):
-    error_message = '''
-    Please enter a time in the following format 'HR:MT or presse Enter for the time right now:'
-    '''
-    while True:
-        value = input(prompt)
-        if(len(value) == 0):
-            return datetime.datetime.now().strftime('%H:%M')
-        if (len(value) != 10):
-            print(error_message)
-            continue
-        try:
-            datetime.datetime.strptime(value, '%H:%M')
-        except ValueError:
-            print(error_message)
-        return value
 
 
 
