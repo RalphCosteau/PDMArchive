@@ -102,7 +102,11 @@ def sort_books(books, sort_type : SortTypes, asc):
     return books
 
 
-def populate_book(isbn, cursor, book) -> Optional[Book]:
+def populate_book(isbn, cursor, book : Book | None = None) -> Optional[Book]:
+    if(book == None):
+        cursor.execute('SELECT b.isbn, b.release_date, b.audience, b.title, b.length FROM "book" b WHERE isbn = %s;', (isbn,))
+        row = cursor.fetchone()
+        book = Book(isbn, row[4], row[3], row[2], row[1])
     cursor.execute('''SELECT g.name FROM "genre" g INNER JOIN "book_genre" bg ON g.genre_id = bg.genre_id WHERE bg.isbn = %s''', (isbn,))
     book.genre = cursor.fetchall()
     cursor.execute('''SELECT c.name FROM "contributors" c INNER JOIN "authors" a ON c.contributor_id = a.contributor_id WHERE a.isbn = %s''', (isbn,))
@@ -112,34 +116,6 @@ def populate_book(isbn, cursor, book) -> Optional[Book]:
     cursor.execute('''SELECT c.name FROM "contributors" c INNER JOIN "publishes" p ON c.contributor_id = p.contributor_id WHERE p.isbn = %s''', (isbn,))
     book.publisher = cursor.fetchall()
     book.ratings = get_ratings(cursor, isbn)
-
-def populate_book(i,cursor) -> Book:
-    length, audience, release_date,genre, authors, editors, publishers,ratings,title, isbn = i 
-    cursor.execute('SELECT * FROM book WHERE isbn = %s;', (isbn,))
-    row = cursor.fetchone()
-    if row:
-        release_date = row[1].strftime("%Y-%m-%d")
-        audience = row[2]
-        title = row[3]
-        length = row[4]
- 
-    else:
-        return None
-    cursor.execute('SELECT genre FROM genre WHERE genreID in (SELECT genreID FROM book_genres WHERE isbn = %s) ', (isbn,))
-    row = cursor.fetchone()
-    if row:
-        genre = row[0]
-    else:
-        genre = None
-    cursor.execute('SELECT contributor FROM contributors WHERE contributor_id IN (SELECT authors FROM authors WHERE isbn = %s) ', (isbn,))
-    authors = cursor.fetchall()
-    cursor.execute('SELECT contributor FROM contributors WHERE contributor_id IN (SELECT editor FROM edits WHERE isbn = %s) ', (isbn,))
-    editors = cursor.fetchall()
-    cursor.execute('SELECT contributor FROM contributors WHERE contributor_id IN (SELECT publisher FROM publishes WHERE isbn = %s) ', (isbn,))
-    publishers = cursor.fetchall()
-    ratings = get_ratings(cursor, isbn)
-
-    return Book(isbn, length, title, audience, genre,release_date, authors, editors, publishers, ratings)
 
 def search_books(search_type: SearchType, search_value: str, sort_type: SortTypes, asc: bool, cursor):
     books = []
@@ -163,7 +139,7 @@ def search_books(search_type: SearchType, search_value: str, sort_type: SortType
   
     return books
 
-def readBook(username, book, startTime, endTime, pgStart, pgEnd, cursor):
+def readBook(username, isbn, book, startTime, endTime, pgStart, pgEnd, cursor):
     distance = pgEnd - pgStart
     if pgEnd > book.length:
         pgEnd = book.length

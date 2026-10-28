@@ -7,7 +7,7 @@ import UserCreation
 import secrets
 from sshtunnel import SSHTunnelForwarder
 from dotenv import load_dotenv, dotenv_values
-from helpers import clear_screen, get_string_from_user, get_integer_from_user
+from Helpers import clear_screen, get_string_from_user, get_integer_from_user
 
 load_dotenv()
 
@@ -43,7 +43,7 @@ session_id = None
 def main():
     login_screen()
     clear_screen()
-    main_menu()
+    main_menu(None)
 
 # Login and Account Creations
 
@@ -64,7 +64,9 @@ def login_screen():
             password = get_string_from_user("Enter password: ")
             
             # TODO attempt login
-            user = UserAuth.login(username, password)
+            connection = openConnection()
+            user = UserAuth.login(username, password, connection.cursor())
+            closeConnection(connection)
             if user:
                 success = True
                 global session_id
@@ -83,7 +85,9 @@ def login_screen():
             user_info = []
 
             username = get_string_from_user("Enter username: ")
-            user_taken = UserCreation.check_username_taken(username)
+            connection = openConnection()
+            user_taken = UserCreation.check_username_taken(username, connection.cursor())
+            closeConnection(connection)
             if user_taken:
                 print("Username taken\n")
                 continue
@@ -111,7 +115,9 @@ def login_screen():
 
             user_info.append(creation_date)
             # TODO attempt account creation
-            create_user = UserCreation.new_user(user_info)
+            connection = openConnection()
+            create_user = UserCreation.new_user(user_info, connection.cursor())
+            closeConnection(connection)
             if create_user:
                 success = True
                 session_id = secrets.token_urlsafe(16)
@@ -153,10 +159,10 @@ def execute_query(query, one) -> list:
               cursor.execute(query)
               if(one):
                   row = cursor.fetchone()
-                  closeConnection()
+                  closeConnection(conn)
                   return [row]
               rows = cursor.fetchall()
-              closeConnection()
+              closeConnection(conn)
               return rows
 
 
