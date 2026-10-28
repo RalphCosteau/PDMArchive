@@ -10,9 +10,12 @@ from dotenv import load_dotenv, dotenv_values
 
 load_dotenv()
 
+
+
 username = os.getenv("YOUR_CS_USERNAME")
 password = os.getenv("YOUR_CS_PASSWORD")
 dbName = "p320_22"
+
 
 # ==================================================================================================== #
 
@@ -36,14 +39,14 @@ session_id = None
 
 # Main UI Loop
 
-def main(db):
-    login_screen(db)
+def main():
+    login_screen()
     clear_screen()
-    main_menu(db)
+    main_menu()
 
 # Login and Account Creations
 
-def login_screen(db):
+def login_screen():
     clear_screen()
     
     print("You are not currently logged in.\n")
@@ -60,7 +63,7 @@ def login_screen(db):
             password = get_string_from_user("Enter password: ")
             
             # TODO attempt login
-            user = UserAuth.login(username, password, db)
+            user = UserAuth.login(username, password)
             if user:
                 success = True
                 global session_id
@@ -79,7 +82,7 @@ def login_screen(db):
             user_info = []
 
             username = get_string_from_user("Enter username: ")
-            user_taken = UserCreation.check_username_taken(username, db)
+            user_taken = UserCreation.check_username_taken(username)
             if user_taken:
                 print("Username taken\n")
                 continue
@@ -107,7 +110,7 @@ def login_screen(db):
 
             user_info.append(creation_date)
             # TODO attempt account creation
-            create_user = UserCreation.new_user(user_info, db)
+            create_user = UserCreation.new_user(user_info)
             if create_user:
                 success = True
                 session_id = secrets.token_urlsafe(16)
@@ -159,8 +162,6 @@ try:
                             ssh_username=username,
                             ssh_password=password,
                             remote_bind_address=('127.0.0.1', 5432)) as server:
-        server.start()
-        print("SSH tunnel established")
         params = {
             'dbname': dbName,
             'user': username,
@@ -168,15 +169,33 @@ try:
             'host': 'localhost',
             'port': server.local_bind_port
         }
+        server.start()
+        print("SSH tunnel established")
 
-
-        conn = psycopg.connect(**params)
-        curs = conn.cursor()
-        print("Database connection established")
-
-        main(curs)
-
-        conn.close()
+        main()
 except Exception as e:
     print(e)
     print("Connection failed")
+
+def execute_query(query, one) -> list:
+   openConnection()
+
+   with openConnection() as conn:
+         with conn.cursor() as cursor:
+              cursor.execute(query)
+              if(one):
+                  row = cursor.fetchone()
+                  closeConnection()
+                  return [row]
+              rows = cursor.fetchall()
+              closeConnection()
+              return rows
+
+
+def openConnection() -> psycopg.Connection:
+   print("Database connection established")
+   return psycopg.connect(**params)
+def closeConnection(conn: psycopg.Connection):
+   conn.close()
+   print("Database connection closed")
+   
