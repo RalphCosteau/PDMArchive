@@ -1,4 +1,4 @@
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 import datetime
 
 from psycopg.rows import T
@@ -20,10 +20,10 @@ class Book:
     title: str
     audience: str
     release_date: str
-    genre: list[str] = []
-    author: list[str] = []
-    editor: list[str] = []
-    publisher: list[str] = []
-    ratings: list[Rating] = []
+    genre: list[str] = field(default_factory=list)
+    author: list[str] = field(default_factory=list)
+    editor: list[str] = field(default_factory=list)
+    publisher: list[str] = field(default_factory=list)
+    ratings: list[Rating] = field(default_factory=list)
 
 
