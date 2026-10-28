@@ -7,12 +7,16 @@ import UserCreation
 import secrets
 from sshtunnel import SSHTunnelForwarder
 from dotenv import load_dotenv, dotenv_values
+from helpers import clear_screen, get_string_from_user, get_integer_from_user
 
 load_dotenv()
+
+
 
 username = os.getenv("YOUR_CS_USERNAME")
 password = os.getenv("YOUR_CS_PASSWORD")
 dbName = "p320_22"
+
 
 # ==================================================================================================== #
 
@@ -36,14 +40,14 @@ session_id = None
 
 # Main UI Loop
 
-def main(db):
-    login_screen(db)
+def main():
+    login_screen()
     clear_screen()
-    main_menu(db)
+    main_menu()
 
 # Login and Account Creations
 
-def login_screen(db):
+def login_screen():
     clear_screen()
     
     print("You are not currently logged in.\n")
@@ -60,7 +64,7 @@ def login_screen(db):
             password = get_string_from_user("Enter password: ")
             
             # TODO attempt login
-            user = UserAuth.login(username, password, db)
+            user = UserAuth.login(username, password)
             if user:
                 success = True
                 global session_id
@@ -79,7 +83,7 @@ def login_screen(db):
             user_info = []
 
             username = get_string_from_user("Enter username: ")
-            user_taken = UserCreation.check_username_taken(username, db)
+            user_taken = UserCreation.check_username_taken(username)
             if user_taken:
                 print("Username taken\n")
                 continue
@@ -107,7 +111,7 @@ def login_screen(db):
 
             user_info.append(creation_date)
             # TODO attempt account creation
-            create_user = UserCreation.new_user(user_info, db)
+            create_user = UserCreation.new_user(user_info)
             if create_user:
                 success = True
                 session_id = secrets.token_urlsafe(16)
@@ -119,39 +123,6 @@ def main_menu(db):
     print('Press 1 to Exit.')
     choice = get_integer_from_user(min_bound=1, max_bound=1)
 
-# ==========
-# HELPER METHODS
-# ==========
-def clear_screen():
-    if USE_SUBPROCESS:
-            if os.name == 'nt':
-                subprocess.run('cls', shell=True) # Windows support
-            else:
-                subprocess.run(['clear']) # macOS and Linux support
-    else:
-        print("\033[H\033[J", end="") # ANSI escape sequence to clear screen
-
-def get_integer_from_user(prompt: str = ": ", min_bound: int | None = None, max_bound: int | None = None) -> int:
-    error_message = f"Seeking number value" if min_bound is None and max_bound is None else f"Seeking value at least {min_bound}" if min_bound is not None and max_bound is None else f"Seeking value at most {max_bound}" if min_bound is None and max_bound is not None else f"Seeking value between {min_bound} and {max_bound}"
-    while True:
-        try:
-            value = int(input(prompt))
-            if (min_bound is not None and value < min_bound) or (max_bound is not None and value > max_bound):
-                print(error_message)
-                continue
-            return value
-        except ValueError:
-            print(error_message)
-
-def get_string_from_user(prompt: str = ": ", min_length: int | None = None, max_length: int | None = None):
-    error_message = f"Seeking input" if min_length is None and max_length is None else f"Seeking input at least {min_length} characters long" if min_length is not None and max_length is None else f"Seeking input at most {max_length} characters long" if min_length is None and max_length is not None else f"Seeking input between {min_length} and {max_length} characters"
-    while True:
-        value = input(prompt)
-        if (min_length is not None and len(value) < min_length) or (max_length is not None and len(value) > max_length):
-            print(error_message)
-            continue
-        return value
-
 # ==================================================================================================== #
 
 try:
@@ -159,8 +130,6 @@ try:
                             ssh_username=username,
                             ssh_password=password,
                             remote_bind_address=('127.0.0.1', 5432)) as server:
-        server.start()
-        print("SSH tunnel established")
         params = {
             'dbname': dbName,
             'user': username,
@@ -168,15 +137,33 @@ try:
             'host': 'localhost',
             'port': server.local_bind_port
         }
+        server.start()
+        print("SSH tunnel established")
 
-
-        conn = psycopg.connect(**params)
-        curs = conn.cursor()
-        print("Database connection established")
-
-        main(curs)
-
-        conn.close()
+        main()
 except Exception as e:
     print(e)
     print("Connection failed")
+
+def execute_query(query, one) -> list:
+   openConnection()
+
+   with openConnection() as conn:
+         with conn.cursor() as cursor:
+              cursor.execute(query)
+              if(one):
+                  row = cursor.fetchone()
+                  closeConnection()
+                  return [row]
+              rows = cursor.fetchall()
+              closeConnection()
+              return rows
+
+
+def openConnection() -> psycopg.Connection:
+   print("Database connection established")
+   return psycopg.connect(**params)
+def closeConnection(conn: psycopg.Connection):
+   conn.close()
+   print("Database connection closed")
+   

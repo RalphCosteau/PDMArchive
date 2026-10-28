@@ -163,13 +163,14 @@ def search_books(search_type: SearchType, search_value: str, sort_type: SortType
   
     return books
 
-def readBook(isbn, cursor):
-    cursor.execute('SELECT b.isbn, b.release_date, b.audience, b.title, b.length FROM "book" b WHERE b.isbn = %s', (isbn,))
-    row = cursor.fetchone()
-    if row:
-        isbn, release_date, audience, title, length = row;
-        book = Book(isbn, release_date, audience, title, length)
-        book = populate_book(isbn, cursor, book)
-        return book
+def readBook(username, book, startTime, endTime, pgStart, pgEnd, cursor):
+    distance = pgEnd - pgStart
+    if pgEnd > book.length:
+        pgEnd = book.length
+        pgStart = pgEnd - distance
+    cursor.execute('INSERT INTO "reading_session" (username, isbn, start_time, end_time, page_start, page_end) VALUES (%s, %s, %s, %s, %s, %s)', (username, isbn, startTime, endTime, pgStart, pgEnd))
+    cursor.connection.commit()
+    if cursor.rowcount > 0:
+        return True
     else:
-        return None
+        return False
