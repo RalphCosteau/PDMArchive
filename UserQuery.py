@@ -45,7 +45,7 @@ class SortTypes(Enum):
     PUBLISHER = 4
 
 SORTQUERIES = [
-        '''ORDER BY b.title ASC, b.release_date ASC''',
+        '''ORDER BY b.title ASC, b.release_date''',
         '''ORDER BY b.title'''
         '''ORDER BY b.release_date'''
         ]
@@ -121,6 +121,10 @@ def search_books(search_type: SearchType, search_value: str, sort_type: SortType
     query = SEARCHQUERIES[search_type.value]%(search_value)
     if(sort_type.value < 3):
         query += SORTQUERIES[sort_type.value]
+    if(asc):
+        query += " ASC"
+    else:
+        query += " DESC"
     cursor.execute(query)
     rows = cursor.fetchall()
     for row in rows:
