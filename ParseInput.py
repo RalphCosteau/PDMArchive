@@ -4,7 +4,7 @@ from operator import ge
 
 from BookData import Book;
 import UserQuery;
-from PostgresSSH import get_integer_from_user, get_string_from_user
+from helpers import get_integer_from_user, get_string_from_user
 
 PDM_CLI_PROMPT = '''
 Choose a section to browse:
