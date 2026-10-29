@@ -2,7 +2,7 @@ import datetime
 from enum import Enum
 from operator import ge
 
-from BookData import Book;
+from BookData import BOOK_ENTRY_HEADER, Book, format_book_entry, view_book;
 import UserQuery;
 from Helpers import get_date_from_user, get_integer_from_user, get_string_from_user
 
@@ -77,14 +77,16 @@ class users_cli_options(Enum):
 SEARCH_CLI_PROMPT = '''
 Choose an operation:
 0: Go Back.
-1: Change Sort.
-2: Change Query.
+1: View a Book.
+2: Change Sort.
+3: Change Query.
 '''
 
 class search_cli_options(Enum):
     EXIT = 0
-    SORT = 1
-    QUERY = 2
+    VIEW = 1
+    SORT = 2
+    QUERY = 3
 
 COLLECTIONS_MODIFY_CLI_PROMPT = '''
 Choose an operation:
@@ -105,7 +107,8 @@ Choose an operation:
 0: Go Back.
 1: View Users followed by the User.
 2: View Users following the User.
-3: View Users Ratings
+3: View the User's Collections.
+4: View User's Ratings.
 '''
 
 class view_user_cli_options(Enum):
@@ -208,10 +211,15 @@ def book_search_cli(cursor) -> int:
         elif resort:
             UserQuery.sort_books(books, sort_type, Asc)
             resort = False
+        print(BOOK_ENTRY_HEADER + '\n')
         for i in range(len(books)):
-            print(str(i+1) + ": " + str(books[i]))
+            print(str(i+1) + ": " + format_book_entry(books[i]) + "\n")
         command = get_integer_from_user(prompt=SEARCH_CLI_PROMPT, min_bound=0, max_bound=2)
         match(command):
+            case search_cli_options.VIEW.value:
+                command = get_integer_from_user(prompt="Enter a selection number from the list of books:", min_bound=1, max_bound=len(books) + 1)
+                print(view_book(books[command - 1]))
+                break
             case search_cli_options.SORT.value:
                 sort_type = UserQuery.SortTypes(get_integer_from_user(sort_type_prompt, min_bound=0, max_bound=4))
                 asc = not get_integer_from_user(prompt="0:Asc or 1:Desc| choose one:", min_bound=0, max_bound=1)
@@ -225,7 +233,12 @@ def book_search_cli(cursor) -> int:
                 requery = True
             case search_cli_options.EXIT.value:
                 command = get_integer_from_user(prompt="Enter a selection number from the list of books:", min_bound=1, max_bound=len(books) + 1)
+                print(view_book(books[command - 1]))
                 return books[command - 1].isbn
+            case _:
+                print("command not recognized")
+                break
+
     return 0
 
 def user_search_cli():
