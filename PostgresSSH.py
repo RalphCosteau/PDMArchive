@@ -8,19 +8,7 @@ import secrets
 from sshtunnel import SSHTunnelForwarder
 from dotenv import load_dotenv, dotenv_values
 from Helpers import clear_screen, get_string_from_user, get_integer_from_user, min_enum_value, max_enum_value
-
-load_dotenv()
-
-username = os.getenv("YOUR_CS_USERNAME")
-password = os.getenv("YOUR_CS_PASSWORD")
-dbName = "p320_22"
-dbParams = {
-                'dbname': dbName,
-                'user': username,
-                'password': password,
-                'host': 'localhost',
-                'port': -1 # gets changed properly when SSH tunnel opened
-            }
+import DB
 
 
 # ==================================================================================================== #
@@ -29,9 +17,6 @@ dbParams = {
 
 # Determines whether or not to use subprocess instead of ANSI escape sequences to clear the application screen.
 USE_SUBPROCESS = True
-
-# NOTE turn this off for finished versions of the app
-SHOW_CONNECTION_DEBUG = True
 
 # ==================================================================================================== #
 
@@ -49,8 +34,10 @@ session_id = None
 # Main UI Loop
 
 def main():
+    DB.init_db()
+    
     login_screen()
-    main_menu(None) # TODO
+    main_menu()
 
 # Login and Account Creations
 
@@ -70,10 +57,7 @@ def login_screen():
             username = get_string_from_user("Enter username: ")
             password = get_string_from_user("Enter password: ")
             
-            # TODO attempt login
-            connection = openConnection()
-            user = UserAuth.login(username, password, connection.cursor())
-            closeConnection(connection)
+            user = UserAuth.login(username, password)
             if user:
                 success = True
                 global session_id
@@ -92,9 +76,7 @@ def login_screen():
             user_info = []
 
             username = get_string_from_user("Enter username: ")
-            connection = openConnection()
-            user_taken = UserCreation.check_username_taken(username, connection.cursor())
-            closeConnection(connection)
+            user_taken = UserCreation.check_username_taken(username)
             if user_taken:
                 print("Username taken\n")
                 continue
@@ -121,56 +103,19 @@ def login_screen():
             creation_date = datetime.datetime.now().strftime("%Y-%m-%d %H:%M:%S")
 
             user_info.append(creation_date)
-            # TODO attempt account creation
-            connection = openConnection()
-            create_user = UserCreation.new_user(user_info, connection.cursor())
-            closeConnection(connection)
+
+            # Account creation
+            create_user = UserCreation.new_user(user_info)
             if create_user:
                 success = True
                 session_id = secrets.token_urlsafe(16)
                 current_username = username
 
 # Main Menu (placeholder for now)
-def main_menu(cursor):
-    ParseInput.pdm_cli(cursor)
+def main_menu():
+    ParseInput.pdm_cli()
 
 # ==================================================================================================== #
-def open_ssh_tunnel():
-    try:
-        with SSHTunnelForwarder(('starbug.cs.rit.edu', 22),
-                                ssh_username=username,
-                                ssh_password=password,
-                                remote_bind_address=('127.0.0.1', 5432)) as server:
-            dbParams['port'] = server.local_bind_port
-            server.start()
-            if SHOW_CONNECTION_DEBUG: print("SSH tunnel established...")
-
-            main()
-    except Exception as e:
-        print(e)
-        if SHOW_CONNECTION_DEBUG: print("Connection failed!")
-
-def execute_query(query, one) -> list:
-    with openConnection() as conn:
-        with conn.cursor() as cursor:
-            cursor.execute(query)
-            if(one):
-                row = cursor.fetchone()
-                closeConnection(conn)
-                return [row]
-            rows = cursor.fetchall()
-            closeConnection(conn)
-            return rows
-
-
-def openConnection() -> psycopg.Connection:
-    if SHOW_CONNECTION_DEBUG: print("Connecting to database...")
-    connection_attempt = psycopg.connect(**dbParams)
-    if SHOW_CONNECTION_DEBUG: print("Database connection established...")
-    return connection_attempt
-def closeConnection(conn: psycopg.Connection):
-    conn.close()
-    if SHOW_CONNECTION_DEBUG: print("Database connection closed...")
 
 if __name__ == "__main__":
-    open_ssh_tunnel()
+    main()

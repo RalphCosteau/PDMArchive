@@ -118,12 +118,12 @@ class view_user_cli_options(Enum):
     VIEW_COLLECTIONS = 3
     VIEW_RATINGS = 4
 
-def pdm_cli(cursor):
+def pdm_cli():
     while True:
         command = get_integer_from_user(prompt=PDM_CLI_PROMPT, min_bound=min_enum_value(pdm_cli_options), max_bound=max_enum_value(pdm_cli_options))
         match(command):
             case pdm_cli_options.BOOKS.value:
-                books_cli(cursor)
+                books_cli()
             case pdm_cli_options.COLLECTIONS.value:
                 collections_cli()
             case pdm_cli_options.COLLECTIONS.value:
@@ -135,12 +135,12 @@ def pdm_cli(cursor):
                 print("command not recognized")
 
 
-def books_cli(cursor):
+def books_cli():
     while True:
         command = get_integer_from_user(prompt=BOOKS_CLI_PROMPT, min_bound=min_enum_value(books_cli_options), max_bound=max_enum_value(books_cli_options))
         match(command):
             case books_cli_options.SEARCH.value:
-                book_search_cli(cursor)
+                book_search_cli()
             case books_cli_options.VIEW.value:
                 break
             case books_cli_options.RATE.value:
@@ -159,7 +159,7 @@ def collections_cli():
 def user_cli():
     pass
 
-def book_search_cli(cursor) -> int:
+def book_search_cli() -> int:
     prompt = '''
     Choose a Query Type:
     0: By Title.
@@ -202,7 +202,7 @@ def book_search_cli(cursor) -> int:
     
     while True:
         if requery:
-            books : list[Book]= UserQuery.search_books(UserQuery.SearchType(query_type), query, sort_type, Asc, cursor)
+            books : list[Book]= UserQuery.search_books(UserQuery.SearchType(query_type), query, sort_type, Asc)
             requery = False
         elif resort:
             UserQuery.sort_books(books, sort_type, Asc)
