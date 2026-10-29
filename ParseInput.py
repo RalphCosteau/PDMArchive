@@ -4,7 +4,7 @@ from operator import ge
 
 from BookData import Book;
 import UserQuery;
-from Helpers import get_integer_from_user, get_string_from_user
+from Helpers import get_date_from_user, get_integer_from_user, get_string_from_user
 
 PDM_CLI_PROMPT = '''
 Choose a section to browse:
@@ -208,8 +208,8 @@ def book_search_cli(cursor) -> int:
         elif resort:
             UserQuery.sort_books(books, sort_type, Asc)
             resort = False
-        for book in books:
-            print(book)
+        for i in range(len(books)):
+            print(str(i+1) + ": " + str(books[i]))
         command = get_integer_from_user(prompt=SEARCH_CLI_PROMPT, min_bound=0, max_bound=2)
         match(command):
             case search_cli_options.SORT.value:
@@ -221,16 +221,11 @@ def book_search_cli(cursor) -> int:
                 if(query_type != 4):
                     query = get_string_from_user(prompt="Enter a name:", min_length=3, max_length=256)
                 else:
-                    while True:
-                        query = get_string_from_user(prompt="Enter a date of the format 'YYYY-MM-DD'", min_length=10, max_length=10)
-                        try:
-                            datetime.datetime.strptime(query, '%Y-%m-%d')
-                            break
-                        except ValueError:
-                            continue
+                    query = get_date_from_user(prompt="Enter a date:")
                 requery = True
             case search_cli_options.EXIT.value:
-                return books[0].isbn
+                command = get_integer_from_user(prompt="Enter a selection number from the list of books:", min_bound=1, max_bound=len(books) + 1)
+                return books[command - 1].isbn
     return 0
 
 def user_search_cli():

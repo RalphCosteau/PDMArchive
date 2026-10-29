@@ -44,7 +44,7 @@ def get_date_from_user(prompt: str = ": "):
             print(error_message)
             continue
         try:
-            value = datetime.datetime.strptime(value, '%y-%m-%d')
+            datetime.datetime.strptime(value, '%y-%m-%d')
         except ValueError:
             print(error_message)
         return value
@@ -59,7 +59,7 @@ def get_time_from_user(prompt: str = ": "):
             print(error_message)
             continue
         try:
-            value = datetime.datetime.strptime(value, '%H:%M')
+            datetime.datetime.strptime(value, '%H:%M')
         except ValueError:
             print(error_message)
         return value
