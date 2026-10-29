@@ -1,6 +1,8 @@
+from enum import Enum
 import os
 import subprocess
 import datetime
+from typing import Type
 # Determines whether or not to use subprocess instead of ANSI escape sequences to clear the application screen.
 USE_SUBPROCESS = True
 
@@ -63,3 +65,9 @@ def get_time_from_user(prompt: str = ": "):
         except ValueError:
             print(error_message)
         return value
+
+def min_enum_value(enum_class: Type[Enum]):
+    return min(item.value for item in enum_class)
+
+def max_enum_value(enum_class: Type[Enum]):
+    return max(item.value for item in enum_class)

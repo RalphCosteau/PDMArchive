@@ -13,7 +13,7 @@ def display_rating(rating: Rating) -> str:
     return f"{rating.user}: {rating.stars} stars"
 
 
-@dataclass(init=True) 
+@dataclass(init=True)
 class Book:
     isbn: int
     length: int
@@ -24,6 +24,7 @@ class Book:
     author: list[str] = field(default_factory=list)
     editor: list[str] = field(default_factory=list)
     publisher: list[str] = field(default_factory=list)
+<<<<<<< HEAD
     ratings: list[Rating] = field(default_factory=list)
 
 def format_book_member_list(member : list[str]) -> str:
@@ -74,3 +75,6 @@ def view_book(book : Book) -> str:
 print(view_book(Book(1234567890, 1000, "Lorem Ipsum dolor sit amet lorem ipsum", "Young Adults", "2026-10-28", ["sci-fi", "fiction", "romance"], ["John Doe", "Jane Doe", "John Smith"], publisher=["penguin publishing", "scholastic publishing"])))
 
 
+=======
+    ratings: list[Rating] = field(default_factory=list)
+>>>>>>> cc637681f93b0e09dc4e3c8ccd14a347efc605b7

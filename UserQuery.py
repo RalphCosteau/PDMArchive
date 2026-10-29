@@ -136,7 +136,7 @@ def search_books(search_type: SearchType, search_value: str, sort_type: SortType
             books.append(book)
     if(sort_type.value >= 3):
         sort_books(books, sort_type, asc)
-  
+
     return books
 
 def readBook(username, isbn, book, startTime, endTime, pgStart, pgEnd, cursor):

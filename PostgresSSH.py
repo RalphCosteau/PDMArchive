@@ -1,21 +1,26 @@
 import datetime
 import psycopg
 import os
-import subprocess
+import ParseInput
 import UserAuth
 import UserCreation
 import secrets
 from sshtunnel import SSHTunnelForwarder
 from dotenv import load_dotenv, dotenv_values
-from Helpers import clear_screen, get_string_from_user, get_integer_from_user
+from Helpers import clear_screen, get_string_from_user, get_integer_from_user, min_enum_value, max_enum_value
 
 load_dotenv()
-
-
 
 username = os.getenv("YOUR_CS_USERNAME")
 password = os.getenv("YOUR_CS_PASSWORD")
 dbName = "p320_22"
+dbParams = {
+                'dbname': dbName,
+                'user': username,
+                'password': password,
+                'host': 'localhost',
+                'port': -1 # gets changed properly when SSH tunnel opened
+            }
 
 
 # ==================================================================================================== #
@@ -24,6 +29,9 @@ dbName = "p320_22"
 
 # Determines whether or not to use subprocess instead of ANSI escape sequences to clear the application screen.
 USE_SUBPROCESS = True
+
+# NOTE turn this off for finished versions of the app
+SHOW_CONNECTION_DEBUG = True
 
 # ==================================================================================================== #
 
@@ -42,8 +50,7 @@ session_id = None
 
 def main():
     login_screen()
-    clear_screen()
-    main_menu(None)
+    main_menu()
 
 # Login and Account Creations
 
@@ -124,52 +131,131 @@ def login_screen():
                 current_username = username
 
 # Main Menu (placeholder for now)
-def main_menu(db):
-    print(f'Welcome {current_username}!')
-    print('Press 1 to Exit.')
-    choice = get_integer_from_user(min_bound=1, max_bound=1)
+def main_menu():
+    choice = -999 # placeholder
+    while choice != ParseInput.pdm_cli_options.EXIT.value:
+        clear_screen()
+        print(f'Welcome {current_username}!')
+        choice = get_integer_from_user(ParseInput.PDM_CLI_PROMPT, min_bound=min_enum_value(ParseInput.pdm_cli_options), max_bound=max_enum_value(ParseInput.pdm_cli_options))
+        match choice:
+            case ParseInput.pdm_cli_options.EXIT.value:
+                break
+            case ParseInput.pdm_cli_options.BOOKS.value:
+                books_menu()
+            case ParseInput.pdm_cli_options.COLLECTIONS.value:
+                collections_menu()
+            case ParseInput.pdm_cli_options.USERS.value:
+                users_menu()
+            case _:
+                print(f"Unsupported choice {choice}!")
+    # exits program
+
+def books_menu():
+    print("TODO")
+    choice = -999
+    while choice != ParseInput.books_cli_options.EXIT.value:
+        clear_screen()
+        print("Showing Books")
+        choice = get_integer_from_user(ParseInput.COLLECTIONS_CLI_PROMPT, min_bound=min_enum_value(ParseInput.books_cli_options), max_bound=max_enum_value(ParseInput.books_cli_options))
+        match choice:
+            case ParseInput.books_cli_options.EXIT.value:
+                break
+            case ParseInput.books_cli_options.SEARCH.value:
+                print("TODO")
+            case ParseInput.books_cli_options.VIEW.value:
+                print("TODO")
+            case ParseInput.books_cli_options.RATE.value:
+                print("TODO")
+            case _:
+                print(f"Unsupported choice {choice}!")
+    # returns to main menu
+
+def collections_menu():
+    choice = -999
+    while choice != ParseInput.collections_cli_options.EXIT.value:
+        clear_screen()
+        print("Showing Collections")
+        choice = get_integer_from_user(ParseInput.BOOKS_CLI_PROMPT, min_bound=min_enum_value(ParseInput.collections_cli_options), max_bound=max_enum_value(ParseInput.collections_cli_options))
+        match choice:
+            case ParseInput.collections_cli_options.EXIT.value:
+                break
+            case ParseInput.collections_cli_options.CREATE.value:
+                print("TODO")
+            case ParseInput.collections_cli_options.LIST.value:
+                print("TODO")
+            case ParseInput.collections_cli_options.MODIFY.value:
+                print("TODO")
+            case ParseInput.collections_cli_options.VIEW.value:
+                print("TODO")
+            case ParseInput.collections_cli_options.DELETE.value:
+                print("TODO")
+            case _:
+                print(f"Unsupported choice {choice}!")
+    # returns to main menu
+    
+def users_menu():
+    choice = -999
+    while choice != ParseInput.books_cli_options.EXIT.value:
+        clear_screen()
+        print("Showing Users")
+        choice = get_integer_from_user(ParseInput.USERS_CLI_PROMPT, min_bound=min_enum_value(ParseInput.users_cli_options), max_bound=max_enum_value(ParseInput.users_cli_options))
+        match choice:
+            case ParseInput.users_cli_options.EXIT.value:
+                break
+            case ParseInput.users_cli_options.SEARCH.value:
+                print("TODO")
+            case ParseInput.users_cli_options.VIEW_USER.value:
+                print("TODO")
+            case ParseInput.users_cli_options.FOLLOW.value:
+                print("TODO")
+            case ParseInput.users_cli_options.UNFOLLOW.value:
+                print("TODO")
+            case ParseInput.users_cli_options.VIEW_FOLLOWING.value:
+                print("TODO")
+            case ParseInput.users_cli_options.VIEW_FOLLOWERS.value:
+                print("TODO")
+            case _:
+                print(f"Unsupported choice {choice}!")
+    # returns to main menu
+
 
 # ==================================================================================================== #
+def open_ssh_tunnel():
+    try:
+        with SSHTunnelForwarder(('starbug.cs.rit.edu', 22),
+                                ssh_username=username,
+                                ssh_password=password,
+                                remote_bind_address=('127.0.0.1', 5432)) as server:
+            dbParams['port'] = server.local_bind_port
+            server.start()
+            if SHOW_CONNECTION_DEBUG: print("SSH tunnel established...")
 
-try:
-    with SSHTunnelForwarder(('starbug.cs.rit.edu', 22),
-                            ssh_username=username,
-                            ssh_password=password,
-                            remote_bind_address=('127.0.0.1', 5432)) as server:
-        params = {
-            'dbname': dbName,
-            'user': username,
-            'password': password,
-            'host': 'localhost',
-            'port': server.local_bind_port
-        }
-        server.start()
-        print("SSH tunnel established")
-
-        main()
-except Exception as e:
-    print(e)
-    print("Connection failed")
+            main()
+    except Exception as e:
+        print(e)
+        if SHOW_CONNECTION_DEBUG: print("Connection failed!")
 
 def execute_query(query, one) -> list:
-   openConnection()
-
-   with openConnection() as conn:
-         with conn.cursor() as cursor:
-              cursor.execute(query)
-              if(one):
-                  row = cursor.fetchone()
-                  closeConnection(conn)
-                  return [row]
-              rows = cursor.fetchall()
-              closeConnection(conn)
-              return rows
+    with openConnection() as conn:
+        with conn.cursor() as cursor:
+            cursor.execute(query)
+            if(one):
+                row = cursor.fetchone()
+                closeConnection(conn)
+                return [row]
+            rows = cursor.fetchall()
+            closeConnection(conn)
+            return rows
 
 
 def openConnection() -> psycopg.Connection:
-   print("Database connection established")
-   return psycopg.connect(**params)
+    if SHOW_CONNECTION_DEBUG: print("Connecting to database...")
+    connection_attempt = psycopg.connect(**dbParams)
+    if SHOW_CONNECTION_DEBUG: print("Database connection established...")
+    return connection_attempt
 def closeConnection(conn: psycopg.Connection):
-   conn.close()
-   print("Database connection closed")
-   
+    conn.close()
+    if SHOW_CONNECTION_DEBUG: print("Database connection closed...")
+
+if __name__ == "__main__":
+    open_ssh_tunnel()
