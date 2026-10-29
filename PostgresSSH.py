@@ -50,7 +50,7 @@ session_id = None
 
 def main():
     login_screen()
-    main_menu()
+    main_menu(None) # TODO
 
 # Login and Account Creations
 
@@ -58,7 +58,7 @@ def login_screen():
     clear_screen()
     
     print("You are not currently logged in.\n")
-    print("1) Log In\n2) Create Account")
+    print("1: Log In\n2: Create Account")
     choice = get_integer_from_user(min_bound=1, max_bound=2)
     
     if choice == 1:
@@ -131,93 +131,8 @@ def login_screen():
                 current_username = username
 
 # Main Menu (placeholder for now)
-def main_menu():
-    choice = -999 # placeholder
-    while choice != ParseInput.pdm_cli_options.EXIT.value:
-        clear_screen()
-        print(f'Welcome {current_username}!')
-        choice = get_integer_from_user(ParseInput.PDM_CLI_PROMPT, min_bound=min_enum_value(ParseInput.pdm_cli_options), max_bound=max_enum_value(ParseInput.pdm_cli_options))
-        match choice:
-            case ParseInput.pdm_cli_options.EXIT.value:
-                break
-            case ParseInput.pdm_cli_options.BOOKS.value:
-                books_menu()
-            case ParseInput.pdm_cli_options.COLLECTIONS.value:
-                collections_menu()
-            case ParseInput.pdm_cli_options.USERS.value:
-                users_menu()
-            case _:
-                print(f"Unsupported choice {choice}!")
-    # exits program
-
-def books_menu():
-    print("TODO")
-    choice = -999
-    while choice != ParseInput.books_cli_options.EXIT.value:
-        clear_screen()
-        print("Showing Books")
-        choice = get_integer_from_user(ParseInput.COLLECTIONS_CLI_PROMPT, min_bound=min_enum_value(ParseInput.books_cli_options), max_bound=max_enum_value(ParseInput.books_cli_options))
-        match choice:
-            case ParseInput.books_cli_options.EXIT.value:
-                break
-            case ParseInput.books_cli_options.SEARCH.value:
-                print("TODO")
-            case ParseInput.books_cli_options.VIEW.value:
-                print("TODO")
-            case ParseInput.books_cli_options.RATE.value:
-                print("TODO")
-            case _:
-                print(f"Unsupported choice {choice}!")
-    # returns to main menu
-
-def collections_menu():
-    choice = -999
-    while choice != ParseInput.collections_cli_options.EXIT.value:
-        clear_screen()
-        print("Showing Collections")
-        choice = get_integer_from_user(ParseInput.BOOKS_CLI_PROMPT, min_bound=min_enum_value(ParseInput.collections_cli_options), max_bound=max_enum_value(ParseInput.collections_cli_options))
-        match choice:
-            case ParseInput.collections_cli_options.EXIT.value:
-                break
-            case ParseInput.collections_cli_options.CREATE.value:
-                print("TODO")
-            case ParseInput.collections_cli_options.LIST.value:
-                print("TODO")
-            case ParseInput.collections_cli_options.MODIFY.value:
-                print("TODO")
-            case ParseInput.collections_cli_options.VIEW.value:
-                print("TODO")
-            case ParseInput.collections_cli_options.DELETE.value:
-                print("TODO")
-            case _:
-                print(f"Unsupported choice {choice}!")
-    # returns to main menu
-    
-def users_menu():
-    choice = -999
-    while choice != ParseInput.books_cli_options.EXIT.value:
-        clear_screen()
-        print("Showing Users")
-        choice = get_integer_from_user(ParseInput.USERS_CLI_PROMPT, min_bound=min_enum_value(ParseInput.users_cli_options), max_bound=max_enum_value(ParseInput.users_cli_options))
-        match choice:
-            case ParseInput.users_cli_options.EXIT.value:
-                break
-            case ParseInput.users_cli_options.SEARCH.value:
-                print("TODO")
-            case ParseInput.users_cli_options.VIEW_USER.value:
-                print("TODO")
-            case ParseInput.users_cli_options.FOLLOW.value:
-                print("TODO")
-            case ParseInput.users_cli_options.UNFOLLOW.value:
-                print("TODO")
-            case ParseInput.users_cli_options.VIEW_FOLLOWING.value:
-                print("TODO")
-            case ParseInput.users_cli_options.VIEW_FOLLOWERS.value:
-                print("TODO")
-            case _:
-                print(f"Unsupported choice {choice}!")
-    # returns to main menu
-
+def main_menu(cursor):
+    ParseInput.pdm_cli(cursor)
 
 # ==================================================================================================== #
 def open_ssh_tunnel():

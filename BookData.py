@@ -34,7 +34,7 @@ def format_book_member_list(member : list[str]) -> str:
         member_string = member_string[:27] + "..."
     return member_string
 
-BOOK_ENTRY_HEADER = f"{"ISBN":<10.10}    {"TITLE":<32.32}    {"RELEASE DATE":<10:10}    {"GENRE":<32.32}    {"AUTHOR":<32.32}    {"PUBLISHER":<32.32}"
+BOOK_ENTRY_HEADER = f"{"ISBN":<10.10}    {"TITLE":<32.32}    {"RELEASE DATE":<10.10}    {"GENRE":<32.32}    {"AUTHOR":<32.32}    {"PUBLISHER":<32.32}"
 
 def format_book_entry(book : Book) -> str:
     genre = format_book_member_list(book.genre)

@@ -2,9 +2,9 @@ import datetime
 from enum import Enum
 from operator import ge
 
-from BookData import BOOK_ENTRY_HEADER, Book, format_book_entry, view_book;
-import UserQuery;
-from Helpers import get_date_from_user, get_integer_from_user, get_string_from_user
+from BookData import BOOK_ENTRY_HEADER, Book, format_book_entry, view_book
+import UserQuery
+from Helpers import get_date_from_user, get_integer_from_user, get_string_from_user, min_enum_value, max_enum_value
 
 PDM_CLI_PROMPT = '''
 Choose a section to browse:
@@ -38,12 +38,12 @@ class books_cli_options(Enum):
 
 COLLECTIONS_CLI_PROMPT = '''
 Choose an operation:
-0: Go Back.
 1: Create a Collection.
 2: List your Collections.
 3: Modify a Collection.
 4: View a Collection.
 5: Delete a Collection.
+0: Go Back.
 '''
 
 class collections_cli_options(Enum):
@@ -56,13 +56,13 @@ class collections_cli_options(Enum):
 
 USERS_CLI_PROMPT = '''
 Choose an operation:
-0: Go Back.
 1: Search for a User.
 2: View a specific User.
 3: Follow a specific User.
 4: Unfollow a User
 5: View Users you follow.
 6: View Users following you.
+0: Go Back.
 '''
 
 class users_cli_options(Enum):
@@ -76,10 +76,10 @@ class users_cli_options(Enum):
 
 SEARCH_CLI_PROMPT = '''
 Choose an operation:
-0: Go Back.
 1: View a Book.
 2: Change Sort.
 3: Change Query.
+0: Go Back.
 '''
 
 class search_cli_options(Enum):
@@ -90,10 +90,10 @@ class search_cli_options(Enum):
 
 COLLECTIONS_MODIFY_CLI_PROMPT = '''
 Choose an operation:
-0: Go Back.
 1: Remove a Book.
 2: Add a Book.
 3: Rename the collection.
+0: Go Back.
 '''
 
 class collections_modify_cli_options(Enum):
@@ -104,11 +104,11 @@ class collections_modify_cli_options(Enum):
 
 VIEW_USER_CLI_PROMPT = '''
 Choose an operation:
-0: Go Back.
 1: View Users followed by the User.
 2: View Users following the User.
 3: View the User's Collections.
 4: View User's Ratings.
+0: Go Back.
 '''
 
 class view_user_cli_options(Enum):
@@ -118,13 +118,9 @@ class view_user_cli_options(Enum):
     VIEW_COLLECTIONS = 3
     VIEW_RATINGS = 4
 
-
-
-
-
 def pdm_cli(cursor):
     while True:
-        command = get_integer_from_user(prompt=PDM_CLI_PROMPT, min_bound=0, max_bound=3)
+        command = get_integer_from_user(prompt=PDM_CLI_PROMPT, min_bound=min_enum_value(pdm_cli_options), max_bound=max_enum_value(pdm_cli_options))
         match(command):
             case pdm_cli_options.BOOKS.value:
                 books_cli(cursor)
@@ -134,14 +130,14 @@ def pdm_cli(cursor):
                 collections_cli()
             case pdm_cli_options.EXIT.value:
                 print("exiting")
-                return;
+                return
             case _:
                 print("command not recognized")
 
 
 def books_cli(cursor):
     while True:
-        command = get_integer_from_user(prompt=BOOKS_CLI_PROMPT, min_bound=0, max_bound=4)
+        command = get_integer_from_user(prompt=BOOKS_CLI_PROMPT, min_bound=min_enum_value(books_cli_options), max_bound=max_enum_value(books_cli_options))
         match(command):
             case books_cli_options.SEARCH.value:
                 book_search_cli(cursor)
@@ -153,7 +149,7 @@ def books_cli(cursor):
                 break
             case books_cli_options.EXIT.value:
                 print("exiting")
-                return;
+                return
             case _:
                 print("command not recognized")
 
