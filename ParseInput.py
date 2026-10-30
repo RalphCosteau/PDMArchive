@@ -239,21 +239,21 @@ def user_cli():
 
 def book_search_cli() -> int:
     prompt = '''
-    Choose a Query Type:
-    0: By Title.
-    1: Author.
-    2: Publisher.
-    3: Genre
-    4: Release Date.
+Choose a Query Type:
+0: By Title.
+1: Author.
+2: Publisher.
+3: Genre
+4: Release Date.
     '''
 
     sort_type_prompt = '''
-    Choose a Sort Type:
-    0: Generic title Asc and release date Asc/Desc
-    1: Title Asc/Desc
-    2: Release Date Asc/Desc
-    3: Genre Asc/Desc
-    4: Publisher Asc/Desc
+Choose a Sort Type:
+0: Generic title Asc and release date Asc/Desc
+1: Title Asc/Desc
+2: Release Date Asc/Desc
+3: Genre Asc/Desc
+4: Publisher Asc/Desc
     '''
     query_type = get_integer_from_user(prompt=prompt, min_bound=0, max_bound=4)
 
