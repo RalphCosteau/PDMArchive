@@ -1,6 +1,13 @@
 import DB
 
-id_count = -1
+def init_id_count():
+    row = DB.execute_query('SELECT COUNT(*) FROM "collection";', one=True)
+    if row:
+        return row[0] - 1
+    else:
+        return -1
+
+id_count = init_id_count()
 
 def next_id():
     global id_count
