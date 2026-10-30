@@ -56,14 +56,14 @@ def search_user(email):
         return None
 
 def get_users_following_this_user(username):
-    rows = DB.execute_query('SELECT u.username, u.email FROM "user" u JOIN follows.f ON u.username = f.follower WHERE f.following = %s', (username,))
+    rows = DB.execute_query('SELECT u.username, u.email FROM "user" u JOIN "follows" f ON u.username = f.follower_username WHERE f.following_username = %s', (username,))
     if rows:
         return rows
     else:
         return None
 
 def get_users_this_user_follows(username):
-    rows = DB.execute_query('SELECT u.username, u.email FROM "user" u JOIN follows.f ON u.username = f.following WHERE f.follower = %s', (username,))
+    rows = DB.execute_query('SELECT u.username, u.email FROM "user" u JOIN "follows" f ON u.username = f.following_username WHERE f.follower_username = %s', (username,))
     if rows:
         return rows
     else:
