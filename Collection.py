@@ -1,4 +1,4 @@
-import psycopg
+import DB
 
 id_count = -1
 
@@ -7,39 +7,37 @@ def next_id():
     id_count += 1
     return id_count
 
-def create_collection(name, owner_username, isbns, cursor):
+def create_collection(name, owner_username, isbns):
     new_id = next_id()
-    cursor.execute('INSERT INTO "collection" (collection_id, owner_username, name) VALUES (%s, %s, %s);)', (new_id, owner_username, name))
-    cursor.connection.commit()
-    if cursor.rowcount > 0:
-        for isbn in isbns:
-            cursor.execute('INSERT INTO "collection_books" (collection_id, isbn) VALUES (%s, %s);)', (new_id, isbn))
-            cursor.connection.commit()
-            if cursor.rowcount > 0:
-                continue
-            else:
-                print(f'{isbn} was not added to collection {name}')
-    else:
-        print(f'Error creating collection {name}')
-        return False
-    return True
+    DB.execute_query('INSERT INTO "collection" (collection_id, owner_username, name) VALUES (%s, %s, %s);)', (new_id, owner_username, name))
+    for isbn in isbns:
+        DB.execute_query('INSERT INTO "collection_books" (collection_id, isbn) VALUES (%s, %s);)', (new_id, isbn))
+    print(f"Collection {name} created")
 
-def add_isbn(isbn, collection_id, cursor):
-    cursor.execute('INSERT INTO "collection_books" (collection_id, isbn) VALUES (%s, %s);)', (collection_id, isbn))
-    cursor.connection.commit()
-    if cursor.rowcount > 0:
-        print(f'{isbn} was added to collection')
-        return True
+def get_collection_id_from_name(owner_username, name):
+    row = DB.execute_query('SELECT "collection_id" FROM "collection" WHERE "owner_username" = %s AND "name" = %s;', (owner_username, name), one=True)
+    if row:
+        return row[0]
     else:
-        print(f'{isbn} was not added to collection')
-        return False
+        return None
+def add_isbn(isbn, collection_id):
+    DB.execute_query('INSERT INTO "collection_books" (collection_id, isbn) VALUES (%s, %s);)', (collection_id, isbn))
 
-def remove_isbn(isbn, collection_id, cursor):
-    cursor.execute('DELETE FROM "collection_books" WHERE "collection_id" = %s AND "isbn" = %s;', (collection_id, isbn))
-    cursor.connection.commit()
-    if cursor.rowcount > 0:
-        print(f'{isbn} was removed from collection')
-        return True
-    else:
-        print(f'{isbn} does not exist in collection or was not removed')
-        return False
+def remove_isbn(isbn, collection_id):
+    DB.execute_query('DELETE FROM "collection_books" WHERE "collection_id" = %s AND "isbn" = %s;', (collection_id, isbn))
+
+def delete_collection(collection_id):
+    DB.execute_query('DELETE FROM "collection_books" WHERE "collection_id" = %s;', (collection_id, ))
+    DB.execute_query('DELETE FROM "collection" WHERE "collection_id" = %s;', (collection_id, ))
+    print("Collection deleted")
+
+def change_collection_name(collection_id, name):
+    DB.execute_query('UPDATE "collection" SET name = %s WHERE "collection_id" = %s;', (name, collection_id, ))
+
+def list_collections(owner_username):
+    collections = DB.execute_query('SELECT * FROM "collection" WHERE "owner_username" = %s;', (owner_username, ))
+    for collection in collections:
+        collection_id = collection[0]
+        collection_name = collection[2]
+        collection_stats = DB.execute_query('SELECT COUNT(b.isbn) AS "numBooks", SUM(b.length) AS "totalPages" FROM "collection_books" c INNER JOIN "book" b ON c.isbn = b.isbn WHERE c.collection_id = %s;', (collection_id, ))
+        print(f"Collection {collection_name}, total books: {collection_stats[0]}, total pages: {collection_stats[1]}")

@@ -2,9 +2,12 @@ import datetime
 from enum import Enum
 from operator import ge
 
+import math
+
 from BookData import BOOK_ENTRY_HEADER, Book, Rating, display_rating, format_book_entry, view_book
 import UserQuery
 from Helpers import get_date_from_user, get_integer_from_user, get_isbn_from_user, get_string_from_user, get_time_from_user, min_enum_value, max_enum_value
+import Collection
 
 PDM_CLI_PROMPT = '''
 Choose a section to browse:
@@ -102,6 +105,7 @@ class collections_modify_cli_options(Enum):
     ADD_BOOK = 2
     RENAME = 3
 
+
 VIEW_USER_CLI_PROMPT = '''
 Choose an operation:
 1: View Users followed by the User.
@@ -125,9 +129,7 @@ def pdm_cli(username):
             case pdm_cli_options.BOOKS.value:
                 books_cli(username)
             case pdm_cli_options.COLLECTIONS.value:
-                collections_cli()
-            case pdm_cli_options.COLLECTIONS.value:
-                collections_cli()
+                collections_cli(username)
             case pdm_cli_options.EXIT.value:
                 print("exiting")
                 return
@@ -202,8 +204,36 @@ Choose an option:
             case _:
                 print("command not recognized")
 
-def collections_cli():
-    pass
+def collections_cli(username):
+    while True:
+        command = get_integer_from_user(prompt=COLLECTIONS_CLI_PROMPT, min_bound=min_enum_value(collections_cli_options), max_bound=max_enum_value(collections_cli_options))
+        match command:
+            case collections_cli_options.CREATE.value:
+                name = get_string_from_user("Enter the collection name: ")
+                isbns = []
+                while True:
+                    isbn = get_isbn_from_user("Enter an ISBN you would like to add (type -1 to finish):")
+                    if isbn == -1:
+                        break
+                    else:
+                        isbns.append(isbn)
+                Collection.create_collection(name, username, tuple(isbns))
+
+            case collections_cli_options.DELETE.value:
+                name = get_string_from_user("Enter the collection name you want to delete: ")
+                del_id = Collection.get_collection_id_from_name(username, name)
+                Collection.delete_collection(del_id)
+
+            case collections_cli_options.LIST.value:
+                Collection.list_collections(username)
+
+            case collections_cli_options.MODIFY.value:
+                collection_name = get_string_from_user("Enter the collection name: ")
+                collection_id = Collection.get_collection_id_from_name(username, collection_name)
+                collections_modify_cli(collection_id)
+
+            case collections_cli_options.EXIT.value:
+                return
 
 def user_cli():
     pass
@@ -289,8 +319,24 @@ def book_search_cli() -> int:
 def user_search_cli():
     pass
 
-def collections_modify_cli():
-    pass
+def collections_modify_cli(collection_id):
+    while True:
+        command = get_integer_from_user(prompt=COLLECTIONS_MODIFY_CLI_PROMPT, min_bound=min_enum_value(collections_modify_cli_options), max_bound=max_enum_value(collections_modify_cli_options))
+        match command:
+            case collections_modify_cli_options.ADD_BOOK.value:
+                isbn = get_integer_from_user(prompt="Enter the ISBN you want to add: ")
+                Collection.add_isbn(isbn, collection_id)
+
+            case collections_modify_cli_options.REMOVE_BOOK.value:
+                isbn = get_isbn_from_user(prompt="Enter the ISBN you want to remove: ")
+                Collection.remove_isbn(isbn, collection_id)
+
+            case collections_modify_cli_options.RENAME.value:
+                name = get_string_from_user(prompt="Enter a new name: ")
+                Collection.change_collection_name(collection_id, name)
+
+            case collections_modify_cli_options.EXIT.value:
+                return
 
 def view_user_cli():
     pass
