@@ -79,15 +79,15 @@ class users_cli_options(Enum):
 
 SEARCH_CLI_PROMPT = '''
 Choose an operation:
-1: View a Book.
-2: Change Sort.
-3: Change Query.
-0: Go Back.
+1: View details of a Book
+2: Change Sort
+3: Change Query
+0: Go Back
 '''
 
 SEARCH_FORCED_CLI_PROMPT = '''
 Choose an operation:
-1: View a Book
+1: View details of a Book
 2: Change Sort
 3: Change Query
 0: Choose Book
@@ -310,7 +310,7 @@ def book_search_cli() -> int:
         if requery:
             books : list[Book]= UserQuery.search_books(UserQuery.SearchType(query_type), query, sort_type, Asc)
             requery = False
-        elif resort:
+        if resort:
             UserQuery.sort_books(books, sort_type, Asc)
             resort = False
         print(BOOK_ENTRY_HEADER + '\n')
@@ -321,11 +321,11 @@ def book_search_cli() -> int:
             case search_cli_options.VIEW.value:
                 command = get_integer_from_user(prompt="Enter a selection number from the list of books:", min_bound=1, max_bound=len(books) + 1)
                 print(view_book(books[command - 1]))
-                break
+                get_string_from_user(prompt="Enter anything to go back to search: ")
             case search_cli_options.SORT.value:
                 sort_type = UserQuery.SortTypes(get_integer_from_user(sort_type_prompt, min_bound=0, max_bound=4))
                 asc = not get_integer_from_user(prompt="0:Asc or 1:Desc| choose one:", min_bound=0, max_bound=1)
-                break
+                resort = True
             case search_cli_options.QUERY.value:
                 query_type = get_integer_from_user(prompt=prompt, min_bound=0, max_bound=4)
                 if(query_type != 4):
@@ -406,7 +406,7 @@ def book_search_forced_cli() -> int:
         if requery:
             books: list[Book] = UserQuery.search_books(UserQuery.SearchType(query_type), query, sort_type, Asc)
             requery = False
-        elif resort:
+        if resort:
             UserQuery.sort_books(books, sort_type, Asc)
             resort = False
         print(BOOK_ENTRY_HEADER + '\n')
@@ -418,11 +418,11 @@ def book_search_forced_cli() -> int:
                 command = get_integer_from_user(prompt="Enter a selection number from the list of books:", min_bound=1,
                                                 max_bound=len(books) + 1)
                 print(view_book(books[command - 1]))
-                break
+                get_string_from_user(prompt="Enter anything to go back to search: ")
             case search_cli_options.SORT.value:
                 sort_type = UserQuery.SortTypes(get_integer_from_user(sort_type_prompt, min_bound=0, max_bound=4))
                 asc = not get_integer_from_user(prompt="0:Asc or 1:Desc| choose one:", min_bound=0, max_bound=1)
-                break
+                resort = True
             case search_cli_options.QUERY.value:
                 query_type = get_integer_from_user(prompt=prompt, min_bound=0, max_bound=4)
                 if (query_type != 4):
@@ -443,7 +443,6 @@ def book_search_forced_cli() -> int:
                     return books[command - 1].isbn
             case _:
                 print("command not recognized")
-
 
     return 0
 
