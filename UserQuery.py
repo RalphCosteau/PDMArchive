@@ -127,9 +127,7 @@ def search_books(search_type: SearchType, search_value: str, sort_type: SortType
     rows = DB.execute_query(query)
     for row in rows:
         isbn, release_date, audience, title, length = row
-        print(release_date)
         release_date = str(release_date)
-        print(release_date)
         book = Book(isbn = isbn, length = length, title = title, audience= audience, release_date= release_date)
         book = populate_book(isbn, book)
         if book:
@@ -137,8 +135,6 @@ def search_books(search_type: SearchType, search_value: str, sort_type: SortType
     if(sort_type.value >= 3):
         sort_books(books, sort_type, asc)
 
-    for b in books:
-        print(b)
 
     return books
 
