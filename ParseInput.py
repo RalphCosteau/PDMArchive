@@ -238,9 +238,23 @@ def user_cli(username):
             case users_cli_options.VIEW_USER.value:
                 view_user_cli(username)
             case users_cli_options.FOLLOW.value:
-                pass
+                target = get_string_from_user("Enter the username of who you want to follow: ")
+                does_target_exist = DB.execute_query('SELECT 1 FROM "user" WHERE username = %s LIMIT 1', (target,), one=True)
+                if not does_target_exist:
+                    print("That user doesn't exist!")
+                    continue
+                is_already_following = UserQuery.get_if_user_follows(username, target)
+                if not is_already_following:
+                    UserQuery.follow_user(username, target)
+                    print(f"Followed {target}")
             case users_cli_options.UNFOLLOW.value:
-                pass
+                target = get_string_from_user("Enter the username of who you want to unfollow: ")
+                is_already_following = UserQuery.get_if_user_follows(username, target)
+                if is_already_following:
+                    UserQuery.unfollow_user(username, target)
+                    print(f"Unfollowed {target}")
+                else:
+                    print("You are not following that user!")
             case users_cli_options.VIEW_FOLLOWING.value:
                 display_user_list(username, UserQuery.get_users_this_user_follows(username))
             case users_cli_options.VIEW_FOLLOWERS.value:
@@ -489,18 +503,34 @@ def view_user_cli(username):
         else:
             print("Couldn't find a user with that username!")
 
-def display_user_list(viewer_username, user_rows): # user_rows assumes username, email
+def display_user_list(viewer_username, user_rows): # user_rows assumes username, email but also checks for empty list or None
+    if not user_rows:
+        get_string_from_user("No users found, press Enter to leave this view\n: ")
+        return
     print("View a user by typing in their number.")
     for index, user_row in enumerate(user_rows, start=1):
         print(f"{index}: Username: {user_row[0]}\t Email: {user_row[1]}")
     should_exit = get_integer_from_user("0: Exit This View\n: ", min_bound=0, max_bound=len(user_rows))
     if should_exit == 0:
-        return
+        return None
     view_specific_user_cli(viewer_username, user_rows[should_exit - 1][0])
     return
 
 def view_specific_user_cli(requester_username, target_username):
-    # target_user = DB.execute_query('SELECT username, email')
-    
-    print(f"TODO requester:{requester_username} target:{target_username}")
-    get_string_from_user("Enter to go back: ")
+    while True:
+        print(f"Viewing {target_username}\n")
+        
+        already_following = UserQuery.get_if_user_follows(requester_username, target_username)
+        print("You are following this user!\n" if already_following else "You are not following this user yet.\n")
+        cli_prompt = f'1: {"Stop Following User (Unfollow)" if already_following else "Start Following User (Follow)"}\n0: Go Back\n: '
+        
+        choice = get_integer_from_user(cli_prompt, min_bound=0, max_bound=1)
+        match choice:
+            case 0:
+                return
+            case 1:
+                if already_following:
+                    UserQuery.unfollow_user(requester_username, target_username)
+                    continue
+                UserQuery.follow_user(requester_username, target_username)
+                continue

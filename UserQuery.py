@@ -69,15 +69,19 @@ def get_users_this_user_follows(username):
     else:
         return None
 
+def get_if_user_follows(follower, followee) -> bool:
+    res = DB.execute_query('SELECT 1 from "follows" WHERE follower_username = %s AND following_username = %s LIMIT 1', (follower, followee))
+    return bool(res)
+
 def follow_user(follower, followee):
-    res = DB.execute_query('INSERT INTO "follows" (follower, following) VALUES (%s, %s) RETURNING follower', (follower, followee), one=True)
+    res = DB.execute_query('INSERT INTO "follows" (follower_username, following_username) VALUES (%s, %s) RETURNING follower_username', (follower, followee), one=True)
     if res:
         return True
     else:
         return False
 
 def unfollow_user(follower, followee):
-    res = DB.execute_query('DELETE FROM "follows" WHERE follower = %s AND following = %s RETURNING follower', (follower, followee), one=True)
+    res = DB.execute_query('DELETE FROM "follows" WHERE follower_username = %s AND following_username = %s RETURNING follower_username', (follower, followee), one=True)
     if res:
         return True
     else:
