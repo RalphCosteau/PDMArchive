@@ -8,6 +8,7 @@ from BookData import BOOK_ENTRY_HEADER, Book, Rating, display_rating, format_boo
 import UserQuery
 from Helpers import get_date_from_user, get_integer_from_user, get_isbn_from_user, get_string_from_user, get_time_from_user, min_enum_value, max_enum_value
 import Collection
+import DB
 
 PDM_CLI_PROMPT = '''
 Choose a section to browse:
@@ -135,6 +136,8 @@ def pdm_cli(username):
                 books_cli(username)
             case pdm_cli_options.COLLECTIONS.value:
                 collections_cli(username)
+            case pdm_cli_options.USERS.value:
+                user_cli(username)
             case pdm_cli_options.EXIT.value:
                 print("exiting")
                 return
@@ -226,8 +229,27 @@ def collections_cli(username):
             case collections_cli_options.EXIT.value:
                 return
 
-def user_cli():
-    pass
+def user_cli(username):
+    while True:
+        command = get_integer_from_user(prompt=USERS_CLI_PROMPT, min_bound=min_enum_value(users_cli_options), max_bound=max_enum_value(users_cli_options))
+        match command:
+            case users_cli_options.SEARCH.value:
+                user_search_cli(username)
+            case users_cli_options.VIEW_USER.value:
+                view_user_cli(username)
+            case users_cli_options.FOLLOW.value:
+                pass
+            case users_cli_options.UNFOLLOW.value:
+                pass
+            case users_cli_options.VIEW_FOLLOWING.value:
+                display_user_list(username, UserQuery.get_users_this_user_follows(username))
+            case users_cli_options.VIEW_FOLLOWERS.value:
+                display_user_list(username, UserQuery.get_users_following_this_user(username))
+            case users_cli_options.EXIT.value:
+                print("exiting")
+                return
+            case _:
+                print("command not recognized")
 
 # I split this into 2: book_search_cli for normal browsing and
 # book_search_forced_cli for when the user needs to input a book
@@ -425,8 +447,18 @@ def book_search_forced_cli() -> int:
 
     return 0
 
-def user_search_cli():
-    pass
+def user_search_cli(username):
+    while True:
+        email = get_string_from_user(prompt="Search by email: ")
+        user_rows = UserQuery.search_user(email)
+        if not user_rows:
+            print(f"Couldn't find any user with similar email to '{email}'!")
+            continue
+        print(f"Found {len(user_rows)} possible matches!")
+        display_user_list(username, user_rows)
+        search_again = get_integer_from_user("Make another search?\n1: Yes\n0: No\n:", min_bound=0, max_bound=1)
+        if search_again == 0:
+            return
 
 def collections_modify_cli(collection_id):
     while True:
@@ -447,5 +479,28 @@ def collections_modify_cli(collection_id):
             case collections_modify_cli_options.EXIT.value:
                 return
 
-def view_user_cli():
-    pass
+def view_user_cli(username):
+    while True:
+        user_look = get_string_from_user("Enter the username of the user you want to look for: ")
+        user_check = DB.execute_query('SELECT 1 FROM "user" WHERE username = %s LIMIT 1', (user_look,), one=True)
+        if user_check:
+            view_specific_user_cli(username, user_look)
+            return
+        else:
+            print("Couldn't find a user with that username!")
+
+def display_user_list(viewer_username, user_rows): # user_rows assumes username, email
+    print("View a user by typing in their number.")
+    for index, user_row in enumerate(user_rows, start=1):
+        print(f"{index}: Username: {user_row[0]}\t Email: {user_row[1]}")
+    should_exit = get_integer_from_user("0: Exit This View\n: ", min_bound=0, max_bound=len(user_rows))
+    if should_exit == 0:
+        return
+    view_specific_user_cli(viewer_username, user_rows[should_exit - 1][0])
+    return
+
+def view_specific_user_cli(requester_username, target_username):
+    # target_user = DB.execute_query('SELECT username, email')
+    
+    print(f"TODO requester:{requester_username} target:{target_username}")
+    get_string_from_user("Enter to go back: ")

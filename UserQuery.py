@@ -49,7 +49,21 @@ SORTQUERIES = [
         ]
 
 def search_user(email):
-    rows = DB.execute_query('SELECT username FROM "user" WHERE email LIKE %s', (f"%{email}%",))
+    rows = DB.execute_query('SELECT username, email FROM "user" WHERE email LIKE %s', (f"%{email}%",))
+    if rows:
+        return rows
+    else:
+        return None
+
+def get_users_following_this_user(username):
+    rows = DB.execute_query('SELECT u.username, u.email FROM "user" u JOIN follows.f ON u.username = f.follower WHERE f.following = %s', (username,))
+    if rows:
+        return rows
+    else:
+        return None
+
+def get_users_this_user_follows(username):
+    rows = DB.execute_query('SELECT u.username, u.email FROM "user" u JOIN follows.f ON u.username = f.following WHERE f.follower = %s', (username,))
     if rows:
         return rows
     else:
