@@ -11,9 +11,10 @@ class SearchType(Enum):
     PUBLISHER = 2
     GENRE = 3
     RELEASE_DATE = 4
+    ISBN = 5
 
 SEARCHQUERIES: list = [ # NOTE: I replaced the %s% for %s, I assume this was the intended behavior
-        '''SELECT b.isbn, b.release_date, b.audience, b.title, b.length FROM "book" b WHERE b.title LIKE '%s' ''',
+        '''SELECT b.isbn, b.release_date, b.audience, b.title, b.length FROM "book" b WHERE b.title ILIKE '%%%s%%' ''',
 
         '''SELECT * FROM book b where b.isbn IN 
                 (SELECT a.isbn FROM authors a WHERE a.contributor_id = 
@@ -34,6 +35,8 @@ SEARCHQUERIES: list = [ # NOTE: I replaced the %s% for %s, I assume this was the
         '''SELECT b.isbn, b.release_date, b.audience, b.title, b.length
                 FROM "book" b
                 WHERE b.release_date = '%s' ''',
+
+        '''SELECT b.isbn, b.release_date, b.audience, b.title, b.length FROM book b WHERE b.isbn = %s '''
         ]
 
 class SortTypes(Enum):

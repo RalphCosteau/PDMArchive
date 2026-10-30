@@ -251,12 +251,13 @@ def user_cli():
 # Lets the user browse the books in the DB
 def book_search_cli() -> int:
     prompt = '''
-    Choose a Query Type:
-    0: By Title.
-    1: Author.
-    2: Publisher.
+    Search By:
+    0: Title
+    1: Author
+    2: Publisher
     3: Genre
-    4: Release Date.
+    4: Release Date
+    5: ISBN
     '''
 
     sort_type_prompt = '''
@@ -267,20 +268,35 @@ def book_search_cli() -> int:
     3: Genre Asc/Desc
     4: Publisher Asc/Desc
     '''
-    query_type = get_integer_from_user(prompt=prompt, min_bound=0, max_bound=4)
+    query_type = get_integer_from_user(prompt=prompt, min_bound=0, max_bound=5)
 
     query = ""
 
-    if(query_type != 4):
-        query = get_string_from_user(prompt="Enter a name:", min_length=3, max_length=256)
-    else:
-        while True:
-            query = get_string_from_user(prompt="Enter a date of the format 'YYYY-MM-DD'", min_length=10, max_length=10)
-            try:
-                datetime.datetime.strptime(query, '%Y-%m-%d')
-                break
-            except ValueError:
-                continue
+    match(query_type):
+        case 0:
+            query = get_string_from_user(prompt="Search for title: ", min_length=3, max_length=256)
+        case 1:
+            query = get_string_from_user(prompt="Search for Author: ", min_length=3, max_length=256)
+        case 2:
+            query = get_string_from_user(prompt="Search for Publisher: ", min_length=3, max_length=256)
+        case 3:
+            query = get_string_from_user(prompt="Search for Genre: ", min_length=3, max_length=256)
+        case 4:
+            while True:
+                query = get_string_from_user(prompt="Enter a date of the format 'YYYY-MM-DD'", min_length=10, max_length=10)
+                try:
+                    datetime.datetime.strptime(query, '%Y-%m-%d')
+                    break
+                except ValueError:
+                    print("Invalid date")
+                    continue
+        case 5:
+            while True:
+                query = get_string_from_user(prompt="Enter ISBN: ", min_length=1, max_length=10)
+                if query.isdigit():
+                    break
+                else:
+                    print("Must be a number")
     
     sort_type = UserQuery.SortTypes.GENERIC
 
@@ -330,12 +346,13 @@ def book_search_cli() -> int:
 # to make the user input a book rather than just search for whatever
 def book_search_forced_cli() -> int:
     prompt = '''
-    Search for the book:
-    0: By Title
-    1: By Author
-    2: By Publisher
-    3: By Genre
-    4: By Release Date
+    Search by:
+    0: Title
+    1: Author
+    2: Publisher
+    3: Genre
+    4: Release Date
+    5: ISBN
     '''
 
     sort_type_prompt = '''
@@ -346,20 +363,36 @@ def book_search_forced_cli() -> int:
     3: Genre Asc/Desc
     4: Publisher Asc/Desc
     '''
-    query_type = get_integer_from_user(prompt=prompt, min_bound=0, max_bound=4)
+    query_type = get_integer_from_user(prompt=prompt, min_bound=0, max_bound=5)
 
     query = ""
 
-    if (query_type != 4):
-        query = get_string_from_user(prompt="Enter a name:", min_length=3, max_length=256)
-    else:
-        while True:
-            query = get_string_from_user(prompt="Enter a date of the format 'YYYY-MM-DD'", min_length=10, max_length=10)
-            try:
-                datetime.datetime.strptime(query, '%Y-%m-%d')
-                break
-            except ValueError:
-                continue
+    match (query_type):
+        case 0:
+            query = get_string_from_user(prompt="Search for title: ", min_length=3, max_length=256)
+        case 1:
+            query = get_string_from_user(prompt="Search for Author: ", min_length=3, max_length=256)
+        case 2:
+            query = get_string_from_user(prompt="Search for Publisher: ", min_length=3, max_length=256)
+        case 3:
+            query = get_string_from_user(prompt="Search for Genre: ", min_length=3, max_length=256)
+        case 4:
+            while True:
+                query = get_string_from_user(prompt="Enter a date of the format 'YYYY-MM-DD'", min_length=10,
+                                             max_length=10)
+                try:
+                    datetime.datetime.strptime(query, '%Y-%m-%d')
+                    break
+                except ValueError:
+                    print("Invalid date")
+                    continue
+        case 5:
+            while True:
+                query = get_string_from_user(prompt="Enter ISBN: ", min_length=1, max_length=10)
+                if query.isdigit():
+                    break
+                else:
+                    print("Must be a number")
 
     sort_type = UserQuery.SortTypes.GENERIC
 
@@ -398,13 +431,16 @@ def book_search_forced_cli() -> int:
                     query = get_date_from_user(prompt="Enter a date:")
                 requery = True
             case search_cli_options.EXIT.value:
-                if len(books) != 0:
+                if len(books) == 0:
+                    print("There are no books under the current search to pick from")
+                elif len(books) == 1:
+                    print(f"You chose {books[0]}")
+                    return books[0].isbn
+                else:
                     command = get_integer_from_user(prompt="Enter a selection number from the list of books:", min_bound=1,
                                                     max_bound=len(books))
                     print(view_book(books[command - 1]))
                     return books[command - 1].isbn
-                else:
-                    print("There are no books to chose from under the current search.")
             case _:
                 print("command not recognized")
 
