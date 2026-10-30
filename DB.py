@@ -27,6 +27,8 @@ def init_db():
         (SSH_HOSTNAME, SSH_PORT),
         ssh_username=SSH_USERNAME,
         ssh_password=SSH_PASSWORD,
+        allow_agent=False,
+        host_pkey_directories=[],
         remote_bind_address=("127.0.0.1", 5432),
     )
     ssh_tunnel.start()

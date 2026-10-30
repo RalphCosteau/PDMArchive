@@ -8,6 +8,7 @@ def new_user(info):
     newuser = DB.execute_query('INSERT INTO "user" (username, password, firstname, lastname, email, creationdate) VALUES (%s, %s, %s, %s, %s, %s) RETURNING username;', (username, hash_pass, first_name, last_name, email, creation_date), one=True)
     
     if newuser:
+        DB.execute_query('INSERT INTO "access_log" (username, access_time) VALUES (%s, %s)', (username, creation_date))
         return True
     else:
         return False

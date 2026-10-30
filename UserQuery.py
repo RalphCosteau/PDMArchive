@@ -11,15 +11,14 @@ class SearchType(Enum):
     PUBLISHER = 2
     GENRE = 3
     RELEASE_DATE = 4
+    ISBN = 5
 
 SEARCHQUERIES: list = [ # NOTE: I replaced the %s% for %s, I assume this was the intended behavior
-        '''SELECT b.isbn, b.release_date, b.audience, b.title, b.length FROM "book" b WHERE b.title LIKE '%s' ''',
+        '''SELECT b.isbn, b.release_date, b.audience, b.title, b.length FROM "book" b WHERE b.title ILIKE '%%%s%%' ''',
 
-        '''SELECT b.isbn, b.release_date, b.audience, b.title, b.length
-                FROM "book" b INNER JOIN
-                    ("authors" a INNER JOIN "contributors" c ON a.contributor_id = c.contributor_id)
-                ON b.isbn = a.isbn WHERE lower(c.name)
-                LIKE '%s' ''',
+        '''SELECT * FROM book b where b.isbn IN 
+                (SELECT a.isbn FROM authors a WHERE a.contributor_id = 
+                (SELECT c.contributor_id FROM contributors c where c.name like '%s')) ''',
 
         '''SELECT b.isbn, b.release_date, b.audience, b.title, b.length
                 FROM "book" b INNER JOIN 
@@ -36,6 +35,8 @@ SEARCHQUERIES: list = [ # NOTE: I replaced the %s% for %s, I assume this was the
         '''SELECT b.isbn, b.release_date, b.audience, b.title, b.length
                 FROM "book" b
                 WHERE b.release_date = '%s' ''',
+
+        '''SELECT b.isbn, b.release_date, b.audience, b.title, b.length FROM book b WHERE b.isbn = %s '''
         ]
 
 class SortTypes(Enum):
@@ -127,12 +128,14 @@ def search_books(search_type: SearchType, search_value: str, sort_type: SortType
     rows = DB.execute_query(query)
     for row in rows:
         isbn, release_date, audience, title, length = row
-        book = Book(isbn, release_date, audience, title, length)
+        release_date = str(release_date)
+        book = Book(isbn = isbn, length = length, title = title, audience= audience, release_date= release_date)
         book = populate_book(isbn, book)
         if book:
             books.append(book)
     if(sort_type.value >= 3):
         sort_books(books, sort_type, asc)
+
 
     return books
 
