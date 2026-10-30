@@ -14,23 +14,28 @@ class SearchType(Enum):
     ISBN = 5
 
 SEARCHQUERIES: list = [ # NOTE: I replaced the %s% for %s, I assume this was the intended behavior
-        '''SELECT b.isbn, b.release_date, b.audience, b.title, b.length FROM "book" b WHERE b.title ILIKE '%%%s%%' ''',
+        '''SELECT b.isbn, b.release_date, b.audience, b.title, b.length FROM "book" b WHERE lower(b.title) LIKE '%%%s%%' ''',
 
-        '''SELECT b.isbn, b.release_date, b.audience, b.title, b.length FROM book b where b.isbn IN 
-                (SELECT a.isbn FROM authors a WHERE a.contributor_id = 
-                (SELECT c.contributor_id FROM contributors c where c.name like '%s')) ''',
+        '''SELECT b.isbn, b.release_date, b.audience, b.title, b.length, c.name
+            FROM "book" b INNER JOIN
+                ("authors" a INNER JOIN "contributors" c ON a.contributor_id = c.contributor_id)
+                ON b.isbn = a.isbn WHERE lower(c.name) LIKE '%%%s%%' ''',
 
-        '''SELECT b.isbn, b.release_date, b.audience, b.title, b.length FROM book b where b.isbn IN 
-                (SELECT a.isbn FROM publishers a WHERE a.contributor_id = 
-                (SELECT c.contributor_id FROM contributors c where c.name like '%s')) ''',
+        '''SELECT b.isbn, b.release_date, b.audience, b.title, b.length, c.name
+                FROM "book" b INNER JOIN 
+                    ("publishes" p INNER JOIN "contributors" c ON p.contributor_id = c.contributor_id)
+                ON b.isbn = p.isbn WHERE lower(c.name)
+                LIKE '%%%s%%' ''',
 
-        '''SELECT b.isbn, b.release_date, b.audience, b.title, b.length FROM book b WHERE b.isbn IN 
-        (SELECT bg.isbn FROM book_genre bg WHERE bg.genre_id = 
-        (SELECT g.genre_id FROM genre g where g.name like '%s')) ''',
+        '''SELECT b.isbn, b.release_date, b.audience, b.title, b.length, g.name
+                FROM "book" b INNER JOIN
+                    ("book_genre" bg INNER JOIN "genre" g ON bg.genre_id = g.genre_id)
+                ON b.isbn = bg.isbn WHERE lower(g.name)
+                LIKE '%%%s%%' ''',
 
         '''SELECT b.isbn, b.release_date, b.audience, b.title, b.length
                 FROM "book" b
-                WHERE b.release_date = '%s' ''',
+                WHERE b.release_date = '%%%s%%' ''',
 
         '''SELECT b.isbn, b.release_date, b.audience, b.title, b.length FROM book b WHERE b.isbn = %s '''
         ]
@@ -131,20 +136,31 @@ def populate_book(isbn, book : Book | None = None) -> Optional[Book]:
 
 def search_books(search_type: SearchType, search_value: str, sort_type: SortTypes, asc: bool):
     books = []
-    query = SEARCHQUERIES[search_type.value]%(search_value)
+    query = SEARCHQUERIES[search_type.value]%(search_value.lower())
     if(sort_type.value < 3):
         query += SORTQUERIES[sort_type.value]
-    if(asc):
-        query += " ASC"
-    else:
-        query += " DESC"
+        if(asc):
+            query += " ASC;"
+        else:
+            query += " DESC;"
 
     rows = DB.execute_query(query)
     for row in rows:
-        isbn, release_date, audience, title, length = row
+        if(search_type.value > 0 and search_type.value < 4):
+            isbn, release_date, audience, title, length, query_value = row
+        else:
+            isbn, release_date, audience, title, length = row
         release_date = str(release_date)
-        book = Book(isbn = isbn, length = length, title = title, audience= audience, release_date= release_date)
-        book = populate_book(isbn, book)
+        book = Book(isbn = isbn, length = length, title = title, audience= audience, release_date= datetime.datetime.strptime(release_date, "%Y-%m-%d"))
+        match(search_type):
+            case SearchType.AUTHOR:
+                book.author = [query_value] #type: ignore the lsp is throwing a fit about query_value being possibly unassigned when it can't be
+            case SearchType.GENRE:
+                book.genre = [query_value] #type: ignore
+            case SearchType.PUBLISHER:
+                book.publisher = [query_value]#type: ignore
+            case _:
+                pass
         if book:
             books.append(book)
     if(sort_type.value >= 3):
@@ -155,12 +171,13 @@ def search_books(search_type: SearchType, search_value: str, sort_type: SortType
 
 def readBook(username, isbn, book, startTime, endTime, pgStart, pgEnd):
     distance = pgEnd - pgStart
+    now = datetime.datetime.now();
     if pgEnd > book.length:
         pgEnd = book.length
         pgStart = pgEnd - distance
     res = DB.execute_query(
         'INSERT INTO "reading_session" (username, isbn, start_time, end_time, page_start, page_end) VALUES (%s, %s, %s, %s, %s, %s) RETURNING username',
-        (username, isbn, startTime, endTime, pgStart, pgEnd),
+        (username, isbn, now.replace(hour=startTime.hour, minute=startTime.minute), now.replace(hour=endTime.hour, minute=endTime.hour), pgStart, pgEnd),
         one=True
     )
     if res:

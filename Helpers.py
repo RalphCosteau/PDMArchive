@@ -37,11 +37,9 @@ def get_string_from_user(prompt: str = ": ", min_length: int | None = None, max_
         return value
 
 def get_date_from_user(prompt: str = ": "):
-    error_message = '''Please enter a date in the given format 'YYYY-MM-DD' or press Enter for Today's Date:'''
+    error_message = '''Please enter a date in the given format 'YYYY-MM-DD':'''
     while True:
         value = input(prompt)
-        if(len(value) == 0):
-            return datetime.datetime.now().strftime('%Y-%m-%d')
         if (len(value) != 10):
             print(error_message)
             continue
@@ -61,7 +59,7 @@ def get_time_from_user(prompt: str = ": "):
             print(error_message)
             continue
         try:
-            datetime.datetime.strptime(value, '%H:%M')
+            value = datetime.datetime.strptime(value, '%H:%M')
         except ValueError:
             print(error_message)
         return value

@@ -41,6 +41,9 @@ def delete_collection(collection_id):
 def change_collection_name(collection_id, name):
     DB.execute_query('UPDATE "collection" SET name = %s WHERE "collection_id" = %s;', (name, collection_id, ))
 
+def get_books_from_collection_id(collection_id):
+    return [row[0] for row in DB.execute_query('SELECT c.isbn from "collection_books" c where c.collection_id = %s;', (collection_id))]
+
 def list_collections(owner_username):
     collections = DB.execute_query('SELECT * FROM "collection" WHERE "owner_username" = %s;', (owner_username, ))
     for collection in collections:

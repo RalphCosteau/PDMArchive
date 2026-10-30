@@ -19,7 +19,7 @@ class Book:
     length: int
     title: str
     audience: str
-    release_date: str
+    release_date: datetime.datetime
     genre: list[str] = field(default_factory=list)
     author: list[str] = field(default_factory=list)
     editor: list[str] = field(default_factory=list)
@@ -34,7 +34,7 @@ def format_book_member_list(member : list[str]) -> str:
         member_string = member_string[:27] + "..."
     return member_string
 
-BOOK_ENTRY_HEADER = f"{"ISBN":<10.10}    {"TITLE":<32.32}    {"RELEASE DATE":<10.10}    {"GENRE":<32.32}    {"AUTHOR":<32.32}    {"PUBLISHER":<32.32}"
+BOOK_ENTRY_HEADER = f"       {"ISBN":<10.10}    {"TITLE":<32.32}    {"RELEASE DATE":<12.12}    {"GENRE":<32.32}    {"AUTHOR":<32.32}    {"PUBLISHER":<32.32}"
 
 def format_book_entry(book : Book) -> str:
     genre = format_book_member_list(book.genre)
@@ -42,12 +42,12 @@ def format_book_entry(book : Book) -> str:
     publisher = format_book_member_list(book.publisher)
 
     #       isbn    title  release date  genre  author publisher
-    return f"{book.isbn}    {book.title:<32.32}    {book.release_date:<10.10}    {genre:<32.32}    {author:<32.32}    {publisher:<32.32}"
+    return f"{book.isbn}    {book.title:<32.32}    {book.release_date.strftime("%Y-%m-%d"):<12.12}    {genre:<32.32}    {author:<32.32}    {publisher:<32.32}"
 
 def view_book(book : Book) -> str:
     string = f"ISBN:          {book.isbn}\n"
     string += f"Title:         {book.title}\n"
-    string += f"Release Date:  {book.release_date}\n"
+    string += f"Release Date:  {book.release_date.strftime("%Y-%m-%d")}\n"
     string += f"Length:        {book.length}\n"
     string += f"Audience:      {book.audience}\n"
     string += "Genre(s):      "

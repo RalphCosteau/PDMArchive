@@ -3,6 +3,8 @@ from enum import Enum
 from operator import ge
 
 import math
+import random
+from typing import Optional
 
 from BookData import BOOK_ENTRY_HEADER, Book, Rating, display_rating, format_book_entry, view_book
 import UserQuery
@@ -12,10 +14,10 @@ import DB
 
 PDM_CLI_PROMPT = '''
 Choose a section to browse:
-0: Exit.
 1: Books.
 2: Collections.
 3: Users.
+0: Exit.
 '''
 
 class pdm_cli_options(Enum):
@@ -26,10 +28,10 @@ class pdm_cli_options(Enum):
 
 BOOKS_CLI_PROMPT = '''
 Choose an operation:
-0: Go Back.
 1: Search for a Book.
 2: Rate a Book.
 3: Log a Reading Session.
+0: Go Back.
 '''
 
 class books_cli_options(Enum):
@@ -80,6 +82,7 @@ SEARCH_CLI_PROMPT = '''
 Choose an operation:
 1: View details of a Book
 2: Change Sort
+3: Change Query
 0: Go Back
 '''
 
@@ -152,10 +155,10 @@ def books_cli(username):
             case books_cli_options.SEARCH.value:
                 book_search_cli()
             case books_cli_options.RATE.value:
-                isbn = book_search_forced_cli() # makes the user input a book
+                isbn = book_search_cli(forced=True) # makes the user input a book
                 book = UserQuery.populate_book(isbn)
                 if(book == None):
-                    print("invalid ISBN")
+                    print("invalid book")
                 else:
                     print(format_book_entry(book))
                     stars = get_integer_from_user("Enter a rating from 1 to 5", min_bound=1, max_bound=5)
@@ -171,26 +174,31 @@ Choose an option:
                 command = get_integer_from_user(prompt, min_bound=1, max_bound=2)
                 match(command):
                     case 1:
-                        isbn = get_isbn_from_user("Enter the ISBN of the book you want to read:")
-                        if(isbn == None):
-                            isbn = book_search_cli()
+                        isbn = book_search_cli(forced=True)
                         book = UserQuery.populate_book(isbn)
                         if(book == None):
-                            print("invalid ISBN")
-                            break
-                        print(format_book_entry(book))
+                            print("invalid book")
+                            continue
+                        print(view_book(book))
                         start_time = get_time_from_user("Enter the start time of the reading session in 'HR:MN' format:")
                         end_time = get_time_from_user("Enter the end time of the reading session in 'HR:MN' format:")
                         start_page = get_integer_from_user("Enter the starting page of the reading session", min_bound=1, max_bound=book.length)
                         end_page = get_integer_from_user("Enter the ending page of the reading session", min_bound=start_page, max_bound=book.length)
                         UserQuery.readBook(username, isbn, book, start_time, end_time, start_page, end_page)
-                        break
                     case 2:
-
-                        break
+                        Collection.list_collections(username)
+                        name = get_string_from_user(prompt="Enter the collection name you want to get a book from: ")
+                        collection = Collection.get_collection_id_from_name(username, name);
+                        books = Collection.get_books_from_collection_id(collection)
+                        book = random.choice(books)
+                        print(view_book(book))
+                        start_time = get_time_from_user("Enter the start time of the reading session in 'HR:MN' format:")
+                        end_time = get_time_from_user("Enter the end time of the reading session in 'HR:MN' format:")
+                        start_page = get_integer_from_user("Enter the starting page of the reading session", min_bound=1, max_bound=book.length)
+                        end_page = get_integer_from_user("Enter the ending page of the reading session", min_bound=start_page, max_bound=book.length)
+                        UserQuery.readBook(username, book.isbn, book, start_time, end_time, start_page, end_page)
                     case _:
                         print("invalid command")
-                        break
                 break
             case books_cli_options.EXIT.value:
                 print("exiting")
@@ -265,133 +273,39 @@ def user_cli(username):
             case _:
                 print("command not recognized")
 
-# I split this into 2: book_search_cli for normal browsing and
-# book_search_forced_cli for when the user needs to input a book
-
-# Lets the user browse the books in the DB
-def book_search_cli() -> int:
+def book_search_cli(forced = False) -> Optional[int]:
     prompt = '''
-    Search By:
-    0: Title
-    1: Author
-    2: Publisher
-    3: Genre
-    4: Release Date
-    5: ISBN
+Search by:
+0: Title
+1: Author
+2: Publisher
+3: Genre
+4: Release Date
+5: ISBN
     '''
-
     sort_type_prompt = '''
-    Choose a Sort Type:
-    0: Generic title Asc and release date Asc/Desc
-    1: Title Asc/Desc
-    2: Release Date Asc/Desc
-    3: Genre Asc/Desc
-    4: Publisher Asc/Desc
+Choose a Sort Type:
+0: Generic title Asc and release date Asc/Desc
+1: Title Asc/Desc
+2: Release Date Asc/Desc
+3: Genre Asc/Desc
+4: Publisher Asc/Desc
     '''
-    query_type = get_integer_from_user(prompt=prompt, min_bound=0, max_bound=5)
-
-    query = ""
-    while True:
-        match(query_type):
-            case 0:
-                query = get_string_from_user(prompt="Search for title: ", min_length=3, max_length=256)
-            case 1:
-                query = get_string_from_user(prompt="Search for Author: ", min_length=3, max_length=256)
-            case 2:
-                query = get_string_from_user(prompt="Search for Publisher: ", min_length=3, max_length=256)
-            case 3:
-                query = get_string_from_user(prompt="Search for Genre: ", min_length=3, max_length=256)
-            case 4:
-                while True:
-                    query = get_string_from_user(prompt="Enter a date of the format 'YYYY-MM-DD'", min_length=10, max_length=10)
-                    try:
-                        datetime.datetime.strptime(query, '%Y-%m-%d')
-                        break
-                    except ValueError:
-                        print("Invalid date")
-                        continue
-            case 5:
-                while True:
-                    query = get_string_from_user(prompt="Enter ISBN: ", min_length=1, max_length=10)
-                    if query.isdigit():
-                        break
-                    else:
-                        print("Must be a number")
-
-        sort_type = UserQuery.SortTypes.GENERIC
-
-        Asc = True
-
-        requery = True
-        resort = False
-        books : list[Book] = []
-
-        while True:
-            if requery:
-                books : list[Book]= UserQuery.search_books(UserQuery.SearchType(query_type), query, sort_type, Asc)
-                requery = False
-            if resort:
-                UserQuery.sort_books(books, sort_type, Asc)
-                resort = False
-            print(BOOK_ENTRY_HEADER + '\n')
-            for i in range(len(books)):
-                print(str(i+1) + ": " + format_book_entry(books[i]) + "\n")
-            command = get_integer_from_user(prompt=SEARCH_CLI_PROMPT, min_bound=0, max_bound=2)
-            match(command):
-                case search_cli_options.VIEW.value:
-                    command = get_integer_from_user(prompt="Enter a selection number from the list of books:", min_bound=1, max_bound=len(books) + 1)
-                    print(view_book(books[command - 1]))
-                    get_string_from_user(prompt="Enter anything to go back to search: ")
-                case search_cli_options.SORT.value:
-                    sort_type = UserQuery.SortTypes(get_integer_from_user(sort_type_prompt, min_bound=0, max_bound=3))
-                    asc = not get_integer_from_user(prompt="0:Asc or 1:Desc| choose one:", min_bound=0, max_bound=1)
-                    resort = True
-                case search_cli_options.EXIT.value:
-                    print("exiting")
-                    break
-                case _:
-                    print("command not recognized")
-
-        return 0
-
-
-# Similar to the book_search_cli method, but this one is designed
-# to make the user input a book rather than just search for whatever
-def book_search_forced_cli() -> int:
-    prompt = '''
-    Search by:
-    0: Title
-    1: Author
-    2: Publisher
-    3: Genre
-    4: Release Date
-    5: ISBN
-    '''
-
-    sort_type_prompt = '''
-    Choose a Sort Type:
-    0: Generic title Asc and release date Asc/Desc
-    1: Title Asc/Desc
-    2: Release Date Asc/Desc
-    3: Genre Asc/Desc
-    4: Publisher Asc/Desc
-    '''
-
     while True:
         query_type = get_integer_from_user(prompt=prompt, min_bound=0, max_bound=5)
 
         query = ""
 
         match (query_type):
-            case 0:
+            case UserQuery.SearchType.TITLE.value:
                 query = get_string_from_user(prompt="Search for title: ", min_length=3, max_length=256)
-            case 1:
+            case UserQuery.SearchType.AUTHOR.value:
                 query = get_string_from_user(prompt="Search for Author: ", min_length=3, max_length=256)
-            case 2:
+            case UserQuery.SearchType.PUBLISHER.value:
                 query = get_string_from_user(prompt="Search for Publisher: ", min_length=3, max_length=256)
-            case 3:
+            case UserQuery.SearchType.GENRE.value:
                 query = get_string_from_user(prompt="Search for Genre: ", min_length=3, max_length=256)
-            case 4:
+            case UserQuery.SearchType.RELEASE_DATE.value:
                 while True:
                     query = get_string_from_user(prompt="Enter a date of the format 'YYYY-MM-DD'", min_length=10,
                                                  max_length=10)
@@ -401,7 +315,7 @@ def book_search_forced_cli() -> int:
                     except ValueError:
                         print("Invalid date")
                         continue
-            case 5:
+            case UserQuery.SearchType.ISBN.value:
                 while True:
                     query = get_string_from_user(prompt="Enter ISBN: ", min_length=1, max_length=10)
                     if query.isdigit():
@@ -424,28 +338,32 @@ def book_search_forced_cli() -> int:
             if resort:
                 UserQuery.sort_books(books, sort_type, Asc)
                 resort = False
-            if len(books) == 0:
-                print("No books match your search. Try changing the query.")
-                break
+            print(BOOK_ENTRY_HEADER + '\n')
+            for i in range(len(books)):
+                print(f"%05d: {format_book_entry(books[i])}\n"%(i+1))
+            if(forced):
+                command = get_integer_from_user(prompt=SEARCH_FORCED_CLI_PROMPT, min_bound=min_enum_value(search_cli_options), max_bound=max_enum_value(search_cli_options))
             else:
-                print(BOOK_ENTRY_HEADER + '\n')
-                for i in range(len(books)):
-                    print(str(i + 1) + ": " + format_book_entry(books[i]) + "\n")
-                command = get_integer_from_user(prompt=SEARCH_FORCED_CLI_PROMPT, min_bound=0, max_bound=4)
-                match (command):
-                    case search_cli_options.VIEW.value:
-                        command = get_integer_from_user(prompt="Enter a selection number from the list of books:", min_bound=1,
-                                                        max_bound=len(books) + 1)
-                        print(view_book(books[command - 1]))
-                        get_string_from_user(prompt="Enter anything to go back to search: ")
-                    case search_cli_options.SORT.value:
-                        sort_type = UserQuery.SortTypes(get_integer_from_user(sort_type_prompt, min_bound=0, max_bound=4))
-                        asc = not get_integer_from_user(prompt="0:Asc or 1:Desc| choose one:", min_bound=0, max_bound=1)
-                        resort = True
-                    case search_cli_options.QUERY.value:
-                        print("returning to search")
-                        break
-                    case search_cli_options.EXIT.value:
+                command = get_integer_from_user(prompt=SEARCH_CLI_PROMPT, min_bound=min_enum_value(search_cli_options), max_bound=max_enum_value(search_cli_options))
+            match (command):
+                case search_cli_options.VIEW.value:
+                    command = get_integer_from_user(prompt="Enter a selection number from the list of books:", min_bound=1,
+                                                    max_bound=len(books) + 1)
+                    book = UserQuery.populate_book(books[command -1].isbn, books[command - 1])
+                    if(book == None):
+                        print("Invalid book")
+                        continue
+                    print(view_book(book))
+                    get_string_from_user(prompt="Enter anything to go back to search: ")
+                case search_cli_options.SORT.value:
+                    sort_type = UserQuery.SortTypes(get_integer_from_user(sort_type_prompt, min_bound=0, max_bound=4))
+                    asc = not get_integer_from_user(prompt="0:Asc or 1:Desc| choose one:", min_bound=0, max_bound=1)
+                    resort = True
+                case search_cli_options.QUERY.value:
+                    print("requerying...")
+                    break
+                case search_cli_options.EXIT.value:
+                    if(forced):
                         if len(books) == 0:
                             print("There are no books under the current search to pick from")
                         elif len(books) == 1:
@@ -454,10 +372,12 @@ def book_search_forced_cli() -> int:
                         else:
                             command = get_integer_from_user(prompt="Enter a selection number from the list of books:", min_bound=1,
                                                             max_bound=len(books))
-                            print(view_book(books[command - 1]))
                             return books[command - 1].isbn
-                    case _:
-                        print("command not recognized")
+                    else:
+                        print("exiting")
+                        return None
+                case _:
+                    print("command not recognized")
 
     return 0
 
