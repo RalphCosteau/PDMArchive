@@ -16,21 +16,17 @@ class SearchType(Enum):
 SEARCHQUERIES: list = [ # NOTE: I replaced the %s% for %s, I assume this was the intended behavior
         '''SELECT b.isbn, b.release_date, b.audience, b.title, b.length FROM "book" b WHERE b.title ILIKE '%%%s%%' ''',
 
-        '''SELECT * FROM book b where b.isbn IN 
+        '''SELECT b.isbn, b.release_date, b.audience, b.title, b.length FROM book b where b.isbn IN 
                 (SELECT a.isbn FROM authors a WHERE a.contributor_id = 
                 (SELECT c.contributor_id FROM contributors c where c.name like '%s')) ''',
 
-        '''SELECT b.isbn, b.release_date, b.audience, b.title, b.length
-                FROM "book" b INNER JOIN 
-                    ("publishes" p INNER JOIN "contributors" c ON p.contributor_id = c.contributor_id)
-                ON b.isbn = p.isbn WHERE lower(c.name)
-                LIKE '%s' ''',
+        '''SELECT b.isbn, b.release_date, b.audience, b.title, b.length FROM book b where b.isbn IN 
+                (SELECT a.isbn FROM publishers a WHERE a.contributor_id = 
+                (SELECT c.contributor_id FROM contributors c where c.name like '%s')) ''',
 
-        '''SELECT b.isbn, b.release_date, b.audience, b.title, b.length
-                FROM "book" b INNER JOIN
-                    ("book_genre" bg INNER JOIN "genre" g ON bg.genre_id = g.genre_id)
-                ON b.isbn = bg.isbn WHERE lower(g.name)
-                LIKE '%s' ''',
+        '''SELECT b.isbn, b.release_date, b.audience, b.title, b.length FROM book b WHERE b.isbn IN 
+        (SELECT bg.isbn FROM book_genre bg WHERE bg.genre_id = 
+        (SELECT g.genre_id FROM genre g where g.name like '%s')) ''',
 
         '''SELECT b.isbn, b.release_date, b.audience, b.title, b.length
                 FROM "book" b
