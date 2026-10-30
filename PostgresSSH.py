@@ -12,7 +12,6 @@ from dotenv import load_dotenv, dotenv_values
 from Helpers import clear_screen, get_string_from_user, get_integer_from_user, min_enum_value, max_enum_value
 
 
-
 # ==================================================================================================== #
 
 # STATIC APPLICATION SETTINGS
@@ -36,7 +35,7 @@ session_id = None
 # Main UI Loop
 
 def main():
-
+    
     login_screen()
     main_menu()
 
