@@ -2,9 +2,9 @@ import datetime
 from enum import Enum
 from operator import ge
 
-from BookData import BOOK_ENTRY_HEADER, Book, format_book_entry, view_book
+from BookData import BOOK_ENTRY_HEADER, Book, Rating, display_rating, format_book_entry, view_book
 import UserQuery
-from Helpers import get_date_from_user, get_integer_from_user, get_string_from_user, min_enum_value, max_enum_value
+from Helpers import get_date_from_user, get_integer_from_user, get_isbn_from_user, get_string_from_user, get_time_from_user, min_enum_value, max_enum_value
 
 PDM_CLI_PROMPT = '''
 Choose a section to browse:
@@ -118,12 +118,12 @@ class view_user_cli_options(Enum):
     VIEW_COLLECTIONS = 3
     VIEW_RATINGS = 4
 
-def pdm_cli():
+def pdm_cli(username):
     while True:
         command = get_integer_from_user(prompt=PDM_CLI_PROMPT, min_bound=min_enum_value(pdm_cli_options), max_bound=max_enum_value(pdm_cli_options))
         match(command):
             case pdm_cli_options.BOOKS.value:
-                books_cli()
+                books_cli(username)
             case pdm_cli_options.COLLECTIONS.value:
                 collections_cli()
             case pdm_cli_options.COLLECTIONS.value:
@@ -135,17 +135,66 @@ def pdm_cli():
                 print("command not recognized")
 
 
-def books_cli():
+def books_cli(username):
     while True:
         command = get_integer_from_user(prompt=BOOKS_CLI_PROMPT, min_bound=min_enum_value(books_cli_options), max_bound=max_enum_value(books_cli_options))
         match(command):
             case books_cli_options.SEARCH.value:
                 book_search_cli()
             case books_cli_options.VIEW.value:
+                isbn = get_isbn_from_user("Enter the ISBN of the book you want to view:")
+                if(isbn == None):
+                    isbn = book_search_cli()
+                book = UserQuery.populate_book(isbn)
+                if(book == None):
+                    print("invalid ISBN")
+                    break
+                print(format_book_entry(book))
                 break
             case books_cli_options.RATE.value:
+                isbn = get_isbn_from_user("Enter the ISBN of the book you want to view:")
+                if(isbn == None):
+                    isbn = book_search_cli()
+                book = UserQuery.populate_book(isbn)
+                if(book == None):
+                    print("invalid ISBN")
+                    break
+                print(format_book_entry(book))
+                stars = get_integer_from_user("Enter a rating from 1 to 10", min_bound=1, max_bound=10)
+                stars /= 2
+                rating = Rating(username, stars)
+                UserQuery.rate_book(book.isbn, username, stars)
+                print(display_rating(rating))
                 break
             case books_cli_options.READ.value:
+                prompt = '''
+Choose an option:
+    1: read a specific book.
+    2: read a random book from a collection.
+'''
+                command = get_integer_from_user(prompt, min_bound=1, max_bound=2)
+                match(command):
+                    case 1:
+                        isbn = get_isbn_from_user("Enter the ISBN of the book you want to read:")
+                        if(isbn == None):
+                            isbn = book_search_cli()
+                        book = UserQuery.populate_book(isbn)
+                        if(book == None):
+                            print("invalid ISBN")
+                            break
+                        print(format_book_entry(book))
+                        start_time = get_time_from_user("Enter the start time of the reading session in 'HR:MN' format:")
+                        end_time = get_time_from_user("Enter the end time of the reading session in 'HR:MN' format:")
+                        start_page = get_integer_from_user("Enter the starting page of the reading session", min_bound=1, max_bound=book.length)
+                        end_page = get_integer_from_user("Enter the ending page of the reading session", min_bound=start_page, max_bound=book.length)
+                        UserQuery.readBook(username, isbn, book, start_time, end_time, start_page, end_page)
+                        break
+                    case 2:
+
+                        break
+                    case _:
+                        print("invalid command")
+                        break
                 break
             case books_cli_options.EXIT.value:
                 print("exiting")

@@ -113,7 +113,7 @@ def login_screen():
 
 # Main Menu (placeholder for now)
 def main_menu():
-    ParseInput.pdm_cli()
+    ParseInput.pdm_cli(current_username)
 
 # ==================================================================================================== #
 

@@ -66,6 +66,18 @@ def get_time_from_user(prompt: str = ": "):
             print(error_message)
         return value
 
+def get_isbn_from_user(prompt: str = ": ") -> int | None:
+    error_message = '''Please enter a valid numeric ISBN-10 corresponding to a book or bypass with enter:'''
+    while True:
+        value = input(prompt)
+        if(len(value) == 0):
+            return None
+        if(len(value) == 10 and value.isnumeric()):
+            return int(value)
+        else:
+            print(error_message)
+
+
 def min_enum_value(enum_class: Type[Enum]):
     return min(item.value for item in enum_class)
 
