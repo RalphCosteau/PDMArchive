@@ -162,8 +162,7 @@ def books_cli(username):
                     print("invalid ISBN")
                     break
                 print(format_book_entry(book))
-                stars = get_integer_from_user("Enter a rating from 1 to 10", min_bound=1, max_bound=10)
-                stars /= 2
+                stars = get_integer_from_user("Enter a rating from 1 to 5", min_bound=1, max_bound=5)
                 rating = Rating(username, stars)
                 UserQuery.rate_book(book.isbn, username, stars)
                 print(display_rating(rating))
