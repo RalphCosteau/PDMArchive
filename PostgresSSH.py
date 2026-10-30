@@ -1,3 +1,5 @@
+import DB
+DB.init_db()
 import datetime
 import psycopg
 import os
@@ -8,7 +10,7 @@ import secrets
 from sshtunnel import SSHTunnelForwarder
 from dotenv import load_dotenv, dotenv_values
 from Helpers import clear_screen, get_string_from_user, get_integer_from_user, min_enum_value, max_enum_value
-import DB
+
 
 
 # ==================================================================================================== #
@@ -34,8 +36,7 @@ session_id = None
 # Main UI Loop
 
 def main():
-    DB.init_db()
-    
+
     login_screen()
     main_menu()
 

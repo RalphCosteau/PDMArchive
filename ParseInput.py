@@ -185,10 +185,10 @@ Choose an option:
                 match(command):
                     case 1:
                         isbn = get_isbn_from_user("Enter the ISBN of the book you want to read:")
-                        if(isbn == None):
+                        if isbn is None:
                             isbn = book_search_cli()
                         book = UserQuery.populate_book(isbn)
-                        if(book == None):
+                        if book is None:
                             print("invalid ISBN")
                             break
                         print(format_book_entry(book))
@@ -199,7 +199,19 @@ Choose an option:
                         UserQuery.readBook(username, isbn, book, start_time, end_time, start_page, end_page)
                         break
                     case 2:
-
+                        name = get_string_from_user("Enter the collection name you want to read from: ")
+                        collection_id = Collection.get_collection_id_from_name(username, name)
+                        random_isbn = Collection.read_from_collection(collection_id)
+                        if random_isbn is None:
+                            print("Collection is empty or invalid")
+                        else:
+                            book = UserQuery.populate_book(random_isbn)
+                            print(format_book_entry(book))
+                            start_time = get_time_from_user("Enter the start time of the reading session in 'HR:MN' format:")
+                            end_time = get_time_from_user("Enter the end time of the reading session in 'HR:MN' format:")
+                            start_page = get_integer_from_user("Enter the starting page of the reading session", min_bound=1, max_bound=book.length)
+                            end_page = get_integer_from_user("Enter the ending page of the reading session", min_bound=start_page, max_bound=book.length)
+                            UserQuery.readBook(username, random_isbn, book, start_time, end_time, start_page, end_page)
                         break
                     case _:
                         print("invalid command")
@@ -219,8 +231,8 @@ def collections_cli(username):
                 name = get_string_from_user("Enter the collection name: ")
                 isbns = []
                 while True:
-                    isbn = get_isbn_from_user("Enter an ISBN you would like to add (type -1 to finish):")
-                    if isbn == -1:
+                    isbn = get_isbn_from_user("Enter an ISBN you would like to add (leave empty to finish): ")
+                    if isbn is None:
                         break
                     else:
                         isbns.append(isbn)
@@ -238,6 +250,11 @@ def collections_cli(username):
                 collection_name = get_string_from_user("Enter the collection name: ")
                 collection_id = Collection.get_collection_id_from_name(username, collection_name)
                 collections_modify_cli(collection_id)
+
+            case collections_cli_options.VIEW.value:
+                collection_name = get_string_from_user("Enter the collection name: ")
+                collection_id = Collection.get_collection_id_from_name(username, collection_name)
+                Collection.view_collection(collection_id)
 
             case collections_cli_options.EXIT.value:
                 return
