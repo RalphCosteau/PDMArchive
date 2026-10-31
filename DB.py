@@ -67,6 +67,8 @@ def close_db():
         ssh_tunnel.stop()
         ssh_tunnel = None
 
+# Overloads for typehint
+
 @overload
 def execute_query(query: str, params: Optional[Sequence[Any] | dict[str, Any]] = None, *, one: Literal[False] = False) -> list[tuple[Any, ...]]: ...
 
@@ -77,7 +79,7 @@ def execute_query(query: str, params: Optional[Sequence[Any] | dict[str, Any]] =
 def execute_query(query: str, params: Optional[Sequence[Any] | dict[str, Any]] = None, *, one: bool) -> Optional[tuple[Any, ...]] | list[tuple[Any, ...]]: ...
 
 def execute_query(
-    query: str, 
+    query: str,
     params: Optional[Sequence[Any] | dict[str, Any]] = None,
     one: bool = False
 ) -> Optional[tuple[Any, ...]] | list[tuple[Any, ...]]:
@@ -99,4 +101,4 @@ def execute_query(
 
 # DEV NOTE:
 # adding one=True to execute_query will return just a single tuple (representing a row) or None if it couldn't find anything
-# adding one=False or not including it will return a LIST OF TUPLES 
+# adding one=False or not including it will return a LIST OF TUPLES
