@@ -165,6 +165,7 @@ def search_books(search_type: SearchType, search_value: str, sort_type: SortType
             case _:
                 pass
         if book:
+            populate_book(book.isbn, book)
             books.append(book)
     if(sort_type.value >= 3):
         sort_books(books, sort_type, asc)

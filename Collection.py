@@ -57,7 +57,7 @@ def list_collections(owner_username):
             print(f"{collection_name}: {collection_stats[0][0]} book(s), {collection_stats[0][1]} total pages")
 
 def view_collection(collection_id):
-    books_in_collection = DB.execute_query('SELECT "b.isbn","title" FROM "collection_books" c INNER JOIN "book" b ON c.isbn = b.isbn WHERE c.collection_id = %s ORDER BY "title" ASC;', (collection_id, ))
+    books_in_collection = DB.execute_query('SELECT b.isbn,"title" FROM "collection_books" c INNER JOIN "book" b ON c.isbn = b.isbn WHERE c.collection_id = %s ORDER BY "title" ASC;', (collection_id, ))
     for book in books_in_collection:
         print(f"{book[0]}: {book[1]}")
 
