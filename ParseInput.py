@@ -397,10 +397,11 @@ def user_search_cli(username):
 
 def collections_modify_cli(collection_id):
     while True:
+        Collection.view_collection(collection_id)
         command = get_integer_from_user(prompt=COLLECTIONS_MODIFY_CLI_PROMPT, min_bound=min_enum_value(collections_modify_cli_options), max_bound=max_enum_value(collections_modify_cli_options))
         match command:
             case collections_modify_cli_options.ADD_BOOK.value:
-                isbn = get_integer_from_user(prompt="Enter the ISBN you want to add: ")
+                isbn = book_search_cli(forced=True)
                 Collection.add_isbn(isbn, collection_id)
 
             case collections_modify_cli_options.REMOVE_BOOK.value:
