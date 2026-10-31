@@ -104,6 +104,9 @@ def get_ratings(isbn):
     ratings = [Rating(user=row[0], stars=row[1]) for row in rows]
     return ratings
 
+def get_if_isbn_exists(isbn):
+    res = DB.execute_query('SELECT 1 FROM "book" WHERE isbn = %s LIMIT 1', (isbn))
+    return bool(res)
 
 def sort_books(books, sort_type : SortTypes, asc):
     if sort_type == SortTypes.GENERIC:
