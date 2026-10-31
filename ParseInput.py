@@ -186,17 +186,20 @@ Choose an option:
                         end_page = get_integer_from_user("Enter the ending page of the reading session", min_bound=start_page, max_bound=book.length)
                         UserQuery.readBook(username, isbn, book, start_time, end_time, start_page, end_page)
                     case 2:
-                        Collection.list_collections(username)
-                        name = get_string_from_user(prompt="Enter the collection name you want to get a book from: ")
-                        collection = Collection.get_collection_id_from_name(username, name);
-                        books = Collection.get_books_from_collection_id(collection)
-                        book = random.choice(books)
-                        print(view_book(book))
-                        start_time = get_time_from_user("Enter the start time of the reading session in 'HR:MN' format:")
-                        end_time = get_time_from_user("Enter the end time of the reading session in 'HR:MN' format:")
-                        start_page = get_integer_from_user("Enter the starting page of the reading session", min_bound=1, max_bound=book.length)
-                        end_page = get_integer_from_user("Enter the ending page of the reading session", min_bound=start_page, max_bound=book.length)
-                        UserQuery.readBook(username, book.isbn, book, start_time, end_time, start_page, end_page)
+                        name = get_string_from_user("Enter the collection name you want to read from: ")
+                        collection_id = Collection.get_collection_id_from_name(username, name)
+                        random_isbn = Collection.read_from_collection(collection_id)
+                        if random_isbn is None:
+                            print("Collection is empty or invalid")
+                        else:
+                            book = UserQuery.populate_book(random_isbn)
+                            print(view_book(book))
+                            start_time = get_time_from_user("Enter the start time of the reading session in 'HR:MN' format:")
+                            end_time = get_time_from_user("Enter the end time of the reading session in 'HR:MN' format:")
+                            start_page = get_integer_from_user("Enter the starting page of the reading session", min_bound=1, max_bound=book.length)
+                            end_page = get_integer_from_user("Enter the ending page of the reading session", min_bound=start_page, max_bound=book.length)
+                            UserQuery.readBook(username, random_isbn, book, start_time, end_time, start_page, end_page)
+                        break
                     case _:
                         print("invalid command")
                 break
@@ -214,8 +217,8 @@ def collections_cli(username):
                 name = get_string_from_user("Enter the collection name: ")
                 isbns = []
                 while True:
-                    isbn = get_isbn_from_user("Enter an ISBN you would like to add (type -1 to finish):")
-                    if isbn == -1:
+                    isbn = get_isbn_from_user("Enter an ISBN you would like to add (leave empty to finish): ")
+                    if isbn is None:
                         break
                     else:
                         isbns.append(isbn)
@@ -233,6 +236,11 @@ def collections_cli(username):
                 collection_name = get_string_from_user("Enter the collection name: ")
                 collection_id = Collection.get_collection_id_from_name(username, collection_name)
                 collections_modify_cli(collection_id)
+
+            case collections_cli_options.VIEW.value:
+                collection_name = get_string_from_user("Enter the collection name: ")
+                collection_id = Collection.get_collection_id_from_name(username, collection_name)
+                Collection.view_collection(collection_id)
 
             case collections_cli_options.EXIT.value:
                 return
@@ -307,14 +315,7 @@ Choose a Sort Type:
                 query = get_string_from_user(prompt="Search for Genre: ", min_length=3, max_length=256)
             case UserQuery.SearchType.RELEASE_DATE.value:
                 while True:
-                    query = get_string_from_user(prompt="Enter a date of the format 'YYYY-MM-DD'", min_length=10,
-                                                 max_length=10)
-                    try:
-                        datetime.datetime.strptime(query, '%Y-%m-%d')
-                        break
-                    except ValueError:
-                        print("Invalid date")
-                        continue
+                    query = get_date_from_user("Enter a date of the format 'YYYY-MM-DD'")
             case UserQuery.SearchType.ISBN.value:
                 while True:
                     query = get_string_from_user(prompt="Enter ISBN: ", min_length=1, max_length=10)

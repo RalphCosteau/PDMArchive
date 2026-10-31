@@ -176,7 +176,7 @@ def readBook(username, isbn, book, startTime, endTime, pgStart, pgEnd):
         pgEnd = book.length
         pgStart = pgEnd - distance
     res = DB.execute_query(
-        'INSERT INTO "reading_session" (username, isbn, start_time, end_time, page_start, page_end) VALUES (%s, %s, %s, %s, %s, %s) RETURNING username',
+        'INSERT INTO "reading_session" (username, isbn, starttime, endtime, pagestart, pageend) VALUES (%s, %s, %s, %s, %s, %s) RETURNING username',
         (username, isbn, now.replace(hour=startTime.hour, minute=startTime.minute), now.replace(hour=endTime.hour, minute=endTime.hour), pgStart, pgEnd),
         one=True
     )

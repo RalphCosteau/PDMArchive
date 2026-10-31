@@ -35,7 +35,6 @@ session_id = None
 # Main UI Loop
 
 def main():
-    DB.init_db()
     
     login_screen()
     main_menu()
