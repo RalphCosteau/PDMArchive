@@ -39,7 +39,7 @@ def main():
         clear_screen()
         login_screen()
         main_menu()
-        if get_integer_from_user("Logged out. Quit application?\n\n1: Yes, quit\n2: Not yet, return to login", min_bound=1, max_bound= 2) == 1: return
+        if get_integer_from_user("Logged out. Quit application?\n\n1: Yes, quit\n2: Not yet, return to login\n: ", min_bound=1, max_bound= 2) == 1: return
 
 # Login and Account Creations
 

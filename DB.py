@@ -67,6 +67,8 @@ def close_db():
         ssh_tunnel.stop()
         ssh_tunnel = None
 
+# Overloads for typehint
+
 @overload
 def execute_query(query: str, params: Optional[Sequence[Any] | dict[str, Any]] = None, *, one: Literal[False] = False) -> list[tuple[Any, ...]]: ...
 
@@ -77,7 +79,7 @@ def execute_query(query: str, params: Optional[Sequence[Any] | dict[str, Any]] =
 def execute_query(query: str, params: Optional[Sequence[Any] | dict[str, Any]] = None, *, one: bool) -> Optional[tuple[Any, ...]] | list[tuple[Any, ...]]: ...
 
 def execute_query(
-    query: str, 
+    query: str,
     params: Optional[Sequence[Any] | dict[str, Any]] = None,
     one: bool = False
 ) -> Optional[tuple[Any, ...]] | list[tuple[Any, ...]]:
@@ -85,21 +87,18 @@ def execute_query(
 
     # Use a connection from the pool and put it back the moment we're done with it
     with connection_pool.connection() as conn:
-        try:
-            with conn.cursor() as cursor:
-                cursor.execute(query, params) # type: ignore (almighty typehint doesn't like query as a plain string)
+        with conn.cursor() as cursor:
+            cursor.execute(query, params) # type: ignore (almighty typehint doesn't like query as a plain string)
 
-                if cursor.description is None:
-                    conn.commit()
-                    return None if one else []
+            if cursor.description is None:
+                conn.commit()
+                return None if one else []
 
-                if one:
-                    return cursor.fetchone()
+            if one:
+                return cursor.fetchone()
 
-                return cursor.fetchall()
-        finally:
-            connection_pool.putconn(conn);
+            return cursor.fetchall()
 
 # DEV NOTE:
 # adding one=True to execute_query will return just a single tuple (representing a row) or None if it couldn't find anything
-# adding one=False or not including it will return a LIST OF TUPLES 
+# adding one=False or not including it will return a LIST OF TUPLES
