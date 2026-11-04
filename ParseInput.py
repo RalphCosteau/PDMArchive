@@ -217,8 +217,9 @@ def collections_cli(username):
                 name = get_string_from_user("Enter the collection name: ")
                 isbns = []
                 while True:
-                    isbn = get_isbn_from_user("Enter an ISBN you would like to add (leave empty to finish): ")
-                    if isbn is None:
+                    isbn = book_search_cli(forced = True)
+                    continu = get_integer_from_user("Add another book?\n0: No\n1: Yes")
+                    if continu is True:
                         break
                     else:
                         isbns.append(isbn)
