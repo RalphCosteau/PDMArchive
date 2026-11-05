@@ -8,23 +8,10 @@ from typing import Optional
 
 from BookData import BOOK_ENTRY_HEADER, Book, Rating, display_rating, format_book_entry, view_book
 import UserQuery
-from Helpers import get_date_from_user, get_integer_from_user, get_isbn_from_user, get_string_from_user, get_time_from_user, min_enum_value, max_enum_value
+from Helpers import get_date_from_user, get_integer_from_user, get_isbn_from_user, get_string_from_user, get_time_from_user, min_enum_value, max_enum_value, tokenize_input
 import Collection
 import DB
 
-PDM_CLI_PROMPT = '''
-Choose a section to browse:
-1: Books.
-2: Collections.
-3: Users.
-0: Exit.
-'''
-
-class pdm_cli_options(Enum):
-    EXIT = 0
-    BOOKS = 1
-    COLLECTIONS = 2
-    USERS = 3
 
 BOOKS_CLI_PROMPT = '''
 Choose an operation:
@@ -35,10 +22,10 @@ Choose an operation:
 '''
 
 class books_cli_options(Enum):
-    EXIT = 0
-    SEARCH = 1
-    RATE = 2
-    READ = 3
+    EXIT = "back"
+    SEARCH = "search"
+    RATE = "rate"
+    READ = "read"
 
 COLLECTIONS_CLI_PROMPT = '''
 Choose an operation:
@@ -51,12 +38,12 @@ Choose an operation:
 '''
 
 class collections_cli_options(Enum):
-    EXIT = 0
-    CREATE = 1
-    LIST = 2
-    MODIFY = 3
-    VIEW = 4
-    DELETE = 5
+    EXIT = "exit"
+    CREATE = "create"
+    LIST = "list"
+    MODIFY = "modify"
+    VIEW = "view"
+    DELETE = "delete"
 
 USERS_CLI_PROMPT = '''
 Choose an operation:
@@ -70,13 +57,13 @@ Choose an operation:
 '''
 
 class users_cli_options(Enum):
-    EXIT = 0
-    SEARCH = 1
-    VIEW_USER = 2
-    FOLLOW = 3
-    UNFOLLOW = 4
-    VIEW_FOLLOWING = 5
-    VIEW_FOLLOWERS = 6
+    EXIT = "exit"
+    SEARCH = "search"
+    VIEW_USER = "user"
+    FOLLOW = "follow"
+    UNFOLLOW = "unfollow"
+    VIEW_FOLLOWING = "following"
+    VIEW_FOLLOWERS = "followers"
 
 SEARCH_CLI_PROMPT = '''
 Choose an operation:
@@ -95,10 +82,10 @@ Choose an operation:
 '''
 
 class search_cli_options(Enum):
-    EXIT = 0
-    VIEW = 1
-    SORT = 2
-    QUERY = 3
+    EXIT = "exit"
+    VIEW = "view"
+    SORT = "sort"
+    QUERY = "query"
 
 COLLECTIONS_MODIFY_CLI_PROMPT = '''
 Choose an operation:
@@ -109,10 +96,10 @@ Choose an operation:
 '''
 
 class collections_modify_cli_options(Enum):
-    EXIT = 0
-    REMOVE_BOOK = 1
-    ADD_BOOK = 2
-    RENAME = 3
+    EXIT = "exit"
+    REMOVE_BOOK = "remove"
+    ADD_BOOK = "add"
+    RENAME = "rename"
 
 
 VIEW_USER_CLI_PROMPT = '''
@@ -125,22 +112,36 @@ Choose an operation:
 '''
 
 class view_user_cli_options(Enum):
-    EXIT = 0
-    VIEW_FOLLOWING = 1
-    VIEW_FOLLOWERS = 2
-    VIEW_COLLECTIONS = 3
-    VIEW_RATINGS = 4
+    EXIT = "exit"
+    VIEW_FOLLOWING = "following"
+    VIEW_FOLLOWERS = "followers"
+    VIEW_COLLECTIONS = "collections"
+    VIEW_RATINGS = "ratings"
+
+PDM_CLI_PROMPT = '''
+Choose a section to browse:
+1: Books.
+2: Collections.
+3: Users.
+0: Exit.
+'''
+
+class pdm_cli_options(Enum):
+    EXIT = "exit"
+    BOOKS = "books"
+    COLLECTIONS = "collections"
+    USERS = "users"
 
 def pdm_cli(username):
     while True:
-        command = get_integer_from_user(prompt=PDM_CLI_PROMPT, min_bound=min_enum_value(pdm_cli_options), max_bound=max_enum_value(pdm_cli_options))
-        match(command):
+        tokens = tokenize_input(prompt=PDM_CLI_PROMPT)
+        match(tokens[0]):
             case pdm_cli_options.BOOKS.value:
-                books_cli(username)
+                books_cli(username, tokens[1:])
             case pdm_cli_options.COLLECTIONS.value:
-                collections_cli(username)
+                collections_cli(username,tokens[1:])
             case pdm_cli_options.USERS.value:
-                user_cli(username)
+                user_cli(username,tokens[1:])
             case pdm_cli_options.EXIT.value:
                 print("exiting")
                 return
@@ -148,14 +149,17 @@ def pdm_cli(username):
                 print("command not recognized")
 
 
-def books_cli(username):
+def books_cli(username, tokens: Optional[list[str]] = None):
     while True:
-        command = get_integer_from_user(prompt=BOOKS_CLI_PROMPT, min_bound=min_enum_value(books_cli_options), max_bound=max_enum_value(books_cli_options))
-        match(command):
+        if tokens and tokens[0] in [books_cli_options.SEARCH.value, books_cli_options.RATE.value, books_cli_options.READ.value, books_cli_options.EXIT.value]:
+            command = tokens
+        else:
+            command = tokenize_input(prompt=BOOKS_CLI_PROMPT)
+        match(command[0]):
             case books_cli_options.SEARCH.value:
-                book_search_cli()
+                book_search_cli(command[1:])
             case books_cli_options.RATE.value:
-                isbn = book_search_cli(forced=True) # makes the user input a book
+                isbn = book_search_cli(forced=True, commands=command[1:]) # makes the user input a book
                 book = UserQuery.populate_book(isbn)
                 if(book == None):
                     print("invalid book")
@@ -170,10 +174,12 @@ def books_cli(username):
 Choose an option:
     1: read a specific book.
     2: read a random book from a collection.
-'''
-                command = get_integer_from_user(prompt, min_bound=1, max_bound=2)
-                match(command):
-                    case 1:
+''' 
+                command = command[1:]
+                if not command[0] in ["specific", "random"]:
+                    command = tokenize_input(prompt=BOOKS_CLI_PROMPT)
+                match(command[0]):
+                    case "specific":
                         isbn = book_search_cli(forced=True)
                         book = UserQuery.populate_book(isbn)
                         if(book == None):
@@ -185,7 +191,7 @@ Choose an option:
                         start_page = get_integer_from_user("Enter the starting page of the reading session", min_bound=1, max_bound=book.length)
                         end_page = get_integer_from_user("Enter the ending page of the reading session", min_bound=start_page, max_bound=book.length)
                         UserQuery.readBook(username, isbn, book, start_time, end_time, start_page, end_page)
-                    case 2:
+                    case "random":
                         name = get_string_from_user("Enter the collection name you want to read from: ")
                         collection_id = Collection.get_collection_id_from_name(username, name)
                         random_isbn = Collection.read_from_collection(collection_id)
@@ -209,24 +215,29 @@ Choose an option:
             case _:
                 print("command not recognized")
 
-def collections_cli(username):
+def collections_cli(username, tokens: Optional[list[str]] = None):
     while True:
-        command = get_integer_from_user(prompt=COLLECTIONS_CLI_PROMPT, min_bound=min_enum_value(collections_cli_options), max_bound=max_enum_value(collections_cli_options))
-        match command:
+        if tokens and tokens[0] in [collections_cli_options.CREATE.value, collections_cli_options.LIST.value, collections_cli_options.MODIFY.value, collections_cli_options.VIEW.value, collections_cli_options.DELETE.value, collections_cli_options.EXIT.value]:
+            command = tokens
+        else:
+            command = tokenize_input(prompt=COLLECTIONS_CLI_PROMPT)
+        match command[0]:
             case collections_cli_options.CREATE.value:
                 name = get_string_from_user("Enter the collection name: ")
                 isbns = []
                 while True:
                     isbn = book_search_cli(forced = True)
-                    continu = get_integer_from_user("Add another book?\n0: No\n1: Yes")
-                    if continu is True:
+                    continu = tokenize_input("Add another book?\n0: No\n1: Yes")
+                    isbns.append(isbn)
+                    if continu[0] == "0" or continu[0] == "no":
                         break
-                    else:
-                        isbns.append(isbn)
                 Collection.create_collection(name, username, tuple(isbns))
 
             case collections_cli_options.DELETE.value:
-                name = get_string_from_user("Enter the collection name you want to delete: ")
+                if command[1:]:
+                    name = command[1]
+                else:
+                    name = get_string_from_user("Enter the collection name you want to delete: ")
                 del_id = Collection.get_collection_id_from_name(username, name)
                 Collection.delete_collection(del_id)
 
@@ -234,28 +245,40 @@ def collections_cli(username):
                 Collection.list_collections(username)
 
             case collections_cli_options.MODIFY.value:
-                collection_name = get_string_from_user("Enter the collection name: ")
+                if command[1:]:
+                    collection_name = command[1]
+                else:
+                    collection_name = get_string_from_user("Enter the collection name: ")
                 collection_id = Collection.get_collection_id_from_name(username, collection_name)
-                collections_modify_cli(collection_id)
+                collections_modify_cli(collection_id, command[2:])
 
             case collections_cli_options.VIEW.value:
-                collection_name = get_string_from_user("Enter the collection name: ")
+                if command[1:]:
+                    collection_name = command[1]
+                else:
+                    collection_name = get_string_from_user("Enter the collection name: ")
                 collection_id = Collection.get_collection_id_from_name(username, collection_name)
                 Collection.view_collection(collection_id)
 
             case collections_cli_options.EXIT.value:
                 return
 
-def user_cli(username):
+def user_cli(username, tokens: Optional[list[str]] = None):
     while True:
-        command = get_integer_from_user(prompt=USERS_CLI_PROMPT, min_bound=min_enum_value(users_cli_options), max_bound=max_enum_value(users_cli_options))
-        match command:
+        if tokens and tokens[0] in [users_cli_options.SEARCH.value, users_cli_options.VIEW_USER.value, users_cli_options.FOLLOW.value, users_cli_options.UNFOLLOW.value, users_cli_options.VIEW_FOLLOWING.value, users_cli_options.VIEW_FOLLOWERS.value, users_cli_options.EXIT.value]:
+            command = tokens
+        else:
+            command = tokenize_input(prompt=USERS_CLI_PROMPT)
+        match command[0]:
             case users_cli_options.SEARCH.value:
-                user_search_cli(username)
+                user_search_cli(username, command[1:])
             case users_cli_options.VIEW_USER.value:
                 view_user_cli(username)
             case users_cli_options.FOLLOW.value:
-                target = get_string_from_user("Enter the username of who you want to follow: ")
+                if command[1:]:
+                    target = command[1]
+                else:
+                    target = get_string_from_user("Enter the username of who you want to follow: ")
                 does_target_exist = DB.execute_query('SELECT 1 FROM "user" WHERE username = %s LIMIT 1', (target,), one=True)
                 if not does_target_exist:
                     print("That user doesn't exist!")
@@ -265,7 +288,10 @@ def user_cli(username):
                     UserQuery.follow_user(username, target)
                     print(f"Followed {target}")
             case users_cli_options.UNFOLLOW.value:
-                target = get_string_from_user("Enter the username of who you want to unfollow: ")
+                if command[1:]:
+                    target = command[1]
+                else:
+                    target = get_string_from_user("Enter the username of who you want to unfollow: ")
                 is_already_following = UserQuery.get_if_user_follows(username, target)
                 if is_already_following:
                     UserQuery.unfollow_user(username, target)
@@ -282,7 +308,7 @@ def user_cli(username):
             case _:
                 print("command not recognized")
 
-def book_search_cli(forced = False) -> Optional[int]:
+def book_search_cli(forced = False, tokens: Optional[list[str]] = None) -> Optional[int]:
     prompt = '''
 Search by:
 0: Title
@@ -383,9 +409,12 @@ Choose a Sort Type:
 
     return 0
 
-def user_search_cli(username):
+def user_search_cli(username, tokens: Optional[list[str]] = None):
     while True:
-        email = get_string_from_user(prompt="Search by email: ")
+        if tokens and tokens[0]:
+            email = tokens[0]
+        else:
+            email = get_string_from_user(prompt="Search by email: ")
         user_rows = UserQuery.search_user(email)
         if not user_rows:
             print(f"Couldn't find any user with similar email to '{email}'!")
@@ -396,11 +425,14 @@ def user_search_cli(username):
         if search_again == 0:
             return
 
-def collections_modify_cli(collection_id):
+def collections_modify_cli(collection_id, tokens: Optional[list[str]] = None):
     while True:
         Collection.view_collection(collection_id)
-        command = get_integer_from_user(prompt=COLLECTIONS_MODIFY_CLI_PROMPT, min_bound=min_enum_value(collections_modify_cli_options), max_bound=max_enum_value(collections_modify_cli_options))
-        match command:
+        if tokens and tokens[0] in [collections_modify_cli_options.ADD_BOOK.value, collections_modify_cli_options.REMOVE_BOOK.value, collections_modify_cli_options.RENAME.value, collections_modify_cli_options.EXIT.value]:
+            command = tokens
+        else:
+            command = tokenize_input(prompt=COLLECTIONS_MODIFY_CLI_PROMPT, min_bound=min_enum_value(collections_modify_cli_options), max_bound=max_enum_value(collections_modify_cli_options))
+        match command[0]:
             case collections_modify_cli_options.ADD_BOOK.value:
                 isbn = book_search_cli(forced=True)
                 Collection.add_isbn(isbn, collection_id)
@@ -416,7 +448,17 @@ def collections_modify_cli(collection_id):
             case collections_modify_cli_options.EXIT.value:
                 return
 
-def view_user_cli(username):
+def view_user_cli(username, tokens: Optional[list[str]] = None):
+    if tokens and tokens[0]:
+        user_look = tokens[0]
+    else:    
+        user_look = get_string_from_user("Enter the username of the user you want to look for: ")
+    user_check = DB.execute_query('SELECT 1 FROM "user" WHERE username = %s LIMIT 1', (user_look,), one=True)
+    if user_check:
+        view_specific_user_cli(username, user_look)
+        return
+    else:
+        print("Couldn't find a user with that username!")
     while True:
         user_look = get_string_from_user("Enter the username of the user you want to look for: ")
         user_check = DB.execute_query('SELECT 1 FROM "user" WHERE username = %s LIMIT 1', (user_look,), one=True)

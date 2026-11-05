@@ -15,6 +15,10 @@ def clear_screen():
     else:
         print("\033[H\033[J", end="") # ANSI escape sequence to clear screen
 
+def tokenize_input(prompt: str = ": ") -> list[str]:
+    input_string = input(prompt)
+    return input_string.lower().split()
+
 def get_integer_from_user(prompt: str = ": ", min_bound: int | None = None, max_bound: int | None = None) -> int:
     error_message = f"Seeking number value" if min_bound is None and max_bound is None else f"Seeking value at least {min_bound}" if min_bound is not None and max_bound is None else f"Seeking value at most {max_bound}" if min_bound is None and max_bound is not None else f"Seeking value between {min_bound} and {max_bound}"
     while True:
