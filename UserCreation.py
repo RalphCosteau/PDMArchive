@@ -3,7 +3,7 @@ import DB
 
 def new_user(info):
     username, password, first_name, last_name, email, creation_date = info
-    hash_pass = hashlib.sha256(password.encode()).hexdigest()
+    hash_pass = hashlib.sha256((password + username).encode()).hexdigest()
     
     newuser = DB.execute_query('INSERT INTO "user" (username, password, firstname, lastname, email, creationdate) VALUES (%s, %s, %s, %s, %s, %s) RETURNING username;', (username, hash_pass, first_name, last_name, email, creation_date), one=True)
     
