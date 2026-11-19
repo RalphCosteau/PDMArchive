@@ -8,7 +8,7 @@ from typing import Optional
 
 from BookData import BOOK_ENTRY_HEADER, Book, Rating, display_rating, format_book_entry, view_book
 import UserQuery
-from Helpers import get_date_from_user, get_integer_from_user, get_isbn_from_user, get_string_from_user, get_time_from_user, min_enum_value, max_enum_value, tokenize_input
+from Helpers import clear_screen, get_date_from_user, get_integer_from_user, get_isbn_from_user, get_string_from_user, get_time_from_user, min_enum_value, max_enum_value, tokenize_input
 import Collection
 import DB
 
@@ -123,6 +123,7 @@ Choose a section to browse:
 1: Books.
 2: Collections.
 3: Users.
+4. Stats
 0: Exit.
 '''
 
@@ -130,7 +131,16 @@ class pdm_cli_options(Enum):
     EXIT = "exit"
     BOOKS = "books"
     COLLECTIONS = "collections"
+    STATS = "stats"
     USERS = "users"
+
+STATS_CLI_PROMPT = '''
+Choose the top:
+1: 20 of the last 90 days.
+2: 20 of people you follow.
+3: 5 of the Month.
+0: Back.
+'''
 
 def pdm_cli(username):
     while True:
@@ -142,8 +152,26 @@ def pdm_cli(username):
                 collections_cli(username,tokens[1:])
             case pdm_cli_options.USERS.value:
                 user_cli(username,tokens[1:])
+            case pdm_cli_options.STATS.value:
+                stats_cli(username)
             case pdm_cli_options.EXIT.value:
                 print("exiting")
+                return
+            case _:
+                print("command not recognized")
+
+def stats_cli(username):
+    while True:
+        choice = get_integer_from_user(STATS_CLI_PROMPT, min_bound=0, max_bound=3)
+        match(choice):
+            case 1:
+                UserQuery.get_top_20_books_last_90_days()
+            case 2:
+                UserQuery.get_top_20_books_following(username)
+            case 3:
+                UserQuery.get_top_5_books_month()
+            case 0:
+                pdm_cli(username)
                 return
             case _:
                 print("command not recognized")

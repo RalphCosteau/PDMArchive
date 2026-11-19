@@ -53,6 +53,43 @@ SORTQUERIES = [
         '''ORDER BY b.release_date'''
         ]
 
+def get_top_20_books_last_90_days():
+    rows = DB.execute_query('''SELECT b.isbn
+        FROM "book" b INNER JOIN "ratings" r ON b.isbn = r.isbn
+        WHERE b.release_date >= NOW() - INTERVAL '90' day
+        ORDER BY r DESC
+        LIMIT 20''')
+    books = []
+    for isbn in rows:
+        book = populate_book(isbn, None)
+        books.append(book)
+    return books
+
+def get_top_20_books_following(username):
+    rows = DB.execute_query('''SELECT r.isbn
+        FROM "follows" f INNER JOIN "ratings" r ON f.following_username = r.username
+        WHERE f.follower_username = %s
+        ORDER BY r DESC
+        LIMIT 20''', (username,))
+    books = []
+    for isbn in rows:
+        book = populate_book(isbn, None)
+        books.append(book)
+    return books
+
+def get_top_5_books_month():
+    rows = DB.execute_query('''SELECT b.isbn
+        FROM "book" b INNER JOIN "ratings" r ON b.isbn = r.isbn
+        WHERE DATENAME(MONTH, b.release_date) = DATENAME(MONTH, GETDATE()) AND DATENAME(YEAR, b.release_date) = DATENAME(YEAR, GETDATE())
+        ORDER BY r DESC
+        LIMIT 5''')
+    books = []
+    for isbn in rows:
+        book = populate_book(isbn, None)
+        books.append(book)
+    return books
+
+
 def search_user(email):
     rows = DB.execute_query('SELECT username, email FROM "user" WHERE email LIKE %s', (f"%{email}%",))
     if rows:
