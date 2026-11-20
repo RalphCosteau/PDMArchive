@@ -85,15 +85,23 @@ SORTQUERIES = [
         '''ORDER BY b.release_date'''
         ]
 
+# NOTE - I needed to get the top 10 books elsewhere so I made a generalized method
 def get_top_20_books_last_90_days():
-    rows = DB.execute_query('''SELECT b.isbn
-        FROM "book" b INNER JOIN "ratings" r ON b.isbn = r.isbn
-        WHERE b.release_date >= NOW() - INTERVAL '90' day
-        ORDER BY r DESC
-        LIMIT 20''')
+    return get_top_n_books_last_90_days("20")
+
+def get_top_n_books_last_90_days( n: str ):
+    query = '''SELECT r.isbn FROM ratings r
+WHERE r.isbn IN
+(SELECT b.isbn
+ FROM book b
+ WHERE b.release_date >= NOW() - INTERVAL '90' day)
+GROUP BY r.isbn
+ORDER BY AVG(r.stars) DESC
+LIMIT %s'''%(n)
+    rows = DB.execute_query(query)
     books = []
     for isbn in rows:
-        book = populate_book(isbn, None)
+        book = populate_book(isbn[0], None)
         books.append(book)
     return books
 
@@ -128,11 +136,11 @@ def get_top_10_recommended_books( username: str ):
     # The 10 is the number of books to recommend
     query: str = RECOMMENDATION%(username, "2.5", "10")
     rows = DB.execute_query(query)
-    type: int = 0
+    type_of_rec: int = 0
 
     # Backup recommendation 1 (in case the user hasn't read a book that another user has read)
     if (len(rows) == 0):
-        type = 1
+        type_of_rec = 1
         backup_query = '''
         WITH book_list AS (SELECT r.isbn from reading_session r where r.username = '%s')
         SELECT a.isbn from authors a
@@ -145,20 +153,17 @@ def get_top_10_recommended_books( username: str ):
         backup_query = backup_query%(username)
         rows = DB.execute_query(backup_query)
 
+    books = []
     # Backup recommendation 2 (in case the user hasn't read anything)
     if (len(rows) == 0):
-        type = 2
-        rows = DB.execute_query('''SELECT b.isbn
-                FROM "book" b INNER JOIN "ratings" r ON b.isbn = r.isbn
-                WHERE b.release_date >= NOW() - INTERVAL '90' day
-                    ORDER BY r DESC
-                    LIMIT 10''')
-
-    books = []
-    for isbn in rows:
-        book = populate_book(isbn[0], None)
-        books.append(book)
-    return books, type
+        type_of_rec = 2
+        books = get_top_n_books_last_90_days("10")
+    else:
+        books = []
+        for isbn in rows:
+            book = populate_book(isbn[0], None)
+            books.append(book)
+    return books, type_of_rec
 
 
 def search_user(email):
