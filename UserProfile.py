@@ -7,8 +7,15 @@ def get_num_collections(target_user):
     else:
         return 0
 
+def get_num_followers(target_user):
+    num_followers = DB.execute_query('SELECT COUNT(*) FROM "follows" WHERE "following_username" = %s;', (target_user, ), one=True)
+    if num_followers is not None:
+        return num_followers[0]
+    else:
+        return 0
+
 def get_num_following(target_user):
-    num_following = DB.execute_query('SELECT COUNT(*) FROM "follows" WHERE "following_username" = %s;', (target_user, ), one=True)
+    num_following = DB.execute_query('SELECT COUNT(*) FROM "follows" WHERE "follower_username" = %s;', (target_user, ), one=True)
     if num_following is not None:
         return num_following[0]
     else:
