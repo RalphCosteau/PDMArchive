@@ -111,20 +111,24 @@ def get_top_20_books_following(username):
     rows = DB.execute_query('''SELECT r.isbn
         FROM "follows" f INNER JOIN "ratings" r ON f.following_username = r.username
         WHERE f.follower_username = %s
-        ORDER BY r DESC
+        GROUP BY r.isbn
+        ORDER BY AVG(r.stars) DESC
         LIMIT 20''', (username,))
     books = []
     for isbn in rows:
-        book = populate_book(isbn, None)
+        book = populate_book(isbn[0]   , None)
         books.append(book)
     return books
 
 def get_top_5_books_month():
-    rows = DB.execute_query('''SELECT b.isbn
-        FROM "book" b INNER JOIN "ratings" r ON b.isbn = r.isbn
-        WHERE DATENAME(MONTH, b.release_date) = DATENAME(MONTH, GETDATE()) AND DATENAME(YEAR, b.release_date) = DATENAME(YEAR, GETDATE())
-        ORDER BY r DESC
-        LIMIT 5''')
+    rows = DB.execute_query('''SELECT r.isbn FROM ratings r
+    WHERE r.isbn IN
+    (SELECT b.isbn
+    FROM book b
+    WHERE DATENAME(MONTH, b.release_date) = DATENAME(MONTH, GETDATE()) AND DATENAME(YEAR, b.release_date) = DATENAME(YEAR, GETDATE()))
+    GROUP BY r.isbn
+    ORDER BY AVG(r.stars) DESC
+    LIMIT 5''')
     books = []
     for isbn in rows:
         book = populate_book(isbn, None)

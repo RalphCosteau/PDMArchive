@@ -164,16 +164,26 @@ def pdm_cli(username):
             case _:
                 print("command not recognized")
 
+def display_books(books: list[Book]):
+    if len(books) == 0:
+        print("No books found")
+        return
+    for i in range(len(books)):
+        print(f"%05d: {format_book_entry(books[i])}\n"%(i+1))
+
 def stats_cli(username):
     while True:
         choice = get_integer_from_user(STATS_CLI_PROMPT, min_bound=0, max_bound=3)
         match(choice):
             case 1:
-                UserQuery.get_top_20_books_last_90_days()
+                books = UserQuery.get_top_20_books_last_90_days()
+                display_books(books)
             case 2:
-                UserQuery.get_top_20_books_following(username)
+                books = UserQuery.get_top_20_books_following(username)
+                display_books(books)
             case 3:
-                UserQuery.get_top_5_books_month()
+                books = UserQuery.get_top_5_books_month()
+                display_books(books)
             case 0:
                 pdm_cli(username)
                 return
