@@ -13,7 +13,7 @@ class SearchType(Enum):
     RELEASE_DATE = 4
     ISBN = 5
 
-SEARCHQUERIES: list = [ # NOTE: I replaced the %s% for %s, I assume this was the intended behavior
+SEARCHQUERIES: list = [
         '''SELECT b.isbn, b.release_date, b.audience, b.title, b.length FROM "book" b WHERE lower(b.title) LIKE '%%%s%%' ''',
 
         '''SELECT b.isbn, b.release_date, b.audience, b.title, b.length, c.name
@@ -40,6 +40,38 @@ SEARCHQUERIES: list = [ # NOTE: I replaced the %s% for %s, I assume this was the
         '''SELECT b.isbn, b.release_date, b.audience, b.title, b.length FROM book b WHERE b.isbn = %s '''
         ]
 
+# Creates a list of recommended books based on
+RECOMMENDATION: str = '''
+    WITH book_list AS (SELECT r.isbn from reading_session r where r.username = '%s'),
+other_user_recs AS
+    (
+        SELECT r.isbn AS recommendation_isbn, COUNT(*) AS count
+        from reading_session r
+        WHERE r.username in
+              (
+                  SELECT r.username
+                  FROM reading_session r
+                  where r.isbn in (SELECT isbn from book_list)
+                    and r.username != 'leah.brown.reader'
+                  GROUP BY r.username
+                  ORDER BY COUNT(DISTINCT r.isbn) DESC
+                  limit 20)
+          AND r.isbn not in (SELECT isbn from book_list)
+        GROUP BY r.isbn
+        order by count DESC
+    ),
+author_list AS
+    (
+        SELECT a.contributor_id, a.isbn from authors a
+        where a.contributor_id in (
+            SELECT a.contributor_id from authors a
+            WHERE a.isbn in (SELECT isbn from book_list))
+    )
+SELECT recommendation_isbn from other_user_recs
+ORDER BY (recommendation_isbn IN (SELECT isbn from author_list))::int::float*%s + count DESC
+limit %s
+    '''
+
 class SortTypes(Enum):
     GENERIC = 0
     TITLE = 1
@@ -65,6 +97,8 @@ def get_top_20_books_last_90_days():
         books.append(book)
     return books
 
+
+
 def get_top_20_books_following(username):
     rows = DB.execute_query('''SELECT r.isbn
         FROM "follows" f INNER JOIN "ratings" r ON f.following_username = r.username
@@ -88,6 +122,43 @@ def get_top_5_books_month():
         book = populate_book(isbn, None)
         books.append(book)
     return books
+
+def get_top_10_recommended_books( username: str ):
+    # The 2.5 is the boost to score that books get if their author has been read by this user
+    # The 10 is the number of books to recommend
+    query: str = RECOMMENDATION%(username, "2.5", "10")
+    rows = DB.execute_query(query)
+    type: int = 0
+
+    # Backup recommendation 1 (in case the user hasn't read a book that another user has read)
+    if (len(rows) == 0):
+        type = 1
+        backup_query = '''
+        WITH book_list AS (SELECT r.isbn from reading_session r where r.username = '%s')
+        SELECT a.isbn from authors a
+        where a.contributor_id in (
+            SELECT a.contributor_id from authors a
+            WHERE a.isbn in (SELECT isbn from book_list))
+        AND a.isbn not in (SELECT isbn from book_list)
+        LIMIT 10
+        '''
+        backup_query = backup_query%(username)
+        rows = DB.execute_query(backup_query)
+
+    # Backup recommendation 2 (in case the user hasn't read anything)
+    if (len(rows) == 0):
+        type = 2
+        rows = DB.execute_query('''SELECT b.isbn
+                FROM "book" b INNER JOIN "ratings" r ON b.isbn = r.isbn
+                WHERE b.release_date >= NOW() - INTERVAL '90' day
+                    ORDER BY r DESC
+                    LIMIT 10''')
+
+    books = []
+    for isbn in rows:
+        book = populate_book(isbn[0], None)
+        books.append(book)
+    return books, type
 
 
 def search_user(email):

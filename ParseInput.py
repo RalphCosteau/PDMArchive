@@ -15,10 +15,11 @@ import DB
 
 BOOKS_CLI_PROMPT = '''
 Choose an operation:
-1: Search for a Book.
-2: Rate a Book.
-3: Log a Reading Session.
-0: Go Back.
+search: Search for a Book.
+rate: Rate a Book.
+read: Log a Reading Session.
+recommend: Get recommended books
+back: Go Back.
 '''
 
 class books_cli_options(Enum):
@@ -26,6 +27,7 @@ class books_cli_options(Enum):
     SEARCH = "search"
     RATE = "rate"
     READ = "read"
+    RECOMMEND = "recommend"
 
 COLLECTIONS_CLI_PROMPT = '''
 Choose an operation:
@@ -134,6 +136,8 @@ class pdm_cli_options(Enum):
     STATS = "stats"
     USERS = "users"
 
+
+
 STATS_CLI_PROMPT = '''
 Choose the top:
 1: 20 of the last 90 days.
@@ -204,7 +208,7 @@ Choose an option:
     2: read a random book from a collection.
 ''' 
                 command = command[1:]
-                if not command[0] in ["specific", "random"]:
+                if len(command) == 0 or not command[0] in ["specific", "random"]:
                     command = tokenize_input(prompt=BOOKS_CLI_PROMPT)
                 match(command[0]):
                     case "specific":
@@ -236,6 +240,18 @@ Choose an option:
                         break
                     case _:
                         print("invalid command")
+                break
+            case books_cli_options.RECOMMEND.value:
+                recommended_books, type_of_rec = UserQuery.get_top_10_recommended_books( username )
+                if (type_of_rec == 0):
+                    print("These book recommendations are based on what similar readers also read, biased towards authors you've read.")
+                if (type_of_rec == 1):
+                    print("No other readers are similar to you, so this recommendation is books from authors that you've read.")
+                if (type_of_rec == 2):
+                    print("You haven't read any books yet, so here's the recent top 10.")
+                print(BOOK_ENTRY_HEADER + '\n')
+                for i in range(len(recommended_books)):
+                    print(f"%05d: {format_book_entry(recommended_books[i])}\n" % (i + 1))
                 break
             case books_cli_options.EXIT.value:
                 print("exiting")
@@ -398,13 +414,13 @@ Choose a Sort Type:
             for i in range(len(books)):
                 print(f"%05d: {format_book_entry(books[i])}\n"%(i+1))
             if(forced):
-                command = get_integer_from_user(prompt=SEARCH_FORCED_CLI_PROMPT, min_bound=min_enum_value(search_cli_options), max_bound=max_enum_value(search_cli_options))
+                command = get_string_from_user(prompt=SEARCH_FORCED_CLI_PROMPT)
             else:
-                command = get_integer_from_user(prompt=SEARCH_CLI_PROMPT, min_bound=min_enum_value(search_cli_options), max_bound=max_enum_value(search_cli_options))
+                command = get_string_from_user(prompt=SEARCH_CLI_PROMPT)
             match (command):
                 case search_cli_options.VIEW.value:
                     command = get_integer_from_user(prompt="Enter a selection number from the list of books:", min_bound=1,
-                                                    max_bound=len(books) + 1)
+                                                    max_bound=len(books))
                     book = UserQuery.populate_book(books[command -1].isbn, books[command - 1])
                     if(book == None):
                         print("Invalid book")
