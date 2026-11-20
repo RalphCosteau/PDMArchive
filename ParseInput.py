@@ -541,9 +541,9 @@ def view_specific_user_cli(requester_username, target_username):
         
         already_following = UserQuery.get_if_user_follows(requester_username, target_username)
         print("You are following this user!\n" if already_following else "You are not following this user yet.\n")
-        cli_prompt = f'1: {"Stop Following User (Unfollow)" if already_following else "Start Following User (Follow)"}\n0: Go Back\n: '
+        cli_prompt = f'1: {"Stop Following User (Unfollow)" if already_following else "Start Following User (Follow)"}\n2: View Profile\n0: Go Back\n: '
         
-        choice = get_integer_from_user(cli_prompt, min_bound=0, max_bound=1)
+        choice = get_integer_from_user(cli_prompt, min_bound=0, max_bound=2)
         match choice:
             case 0:
                 return
@@ -552,4 +552,7 @@ def view_specific_user_cli(requester_username, target_username):
                     UserQuery.unfollow_user(requester_username, target_username)
                     continue
                 UserQuery.follow_user(requester_username, target_username)
+                continue
+            case 2:
+                UserQuery.get_profile(target_username)
                 continue

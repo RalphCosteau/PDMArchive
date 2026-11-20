@@ -54,7 +54,7 @@ def get_date_from_user(prompt: str = ": "):
         return value
 
 def get_time_from_user(prompt: str = ": "):
-    error_message = '''Please enter a time in the following format 'HR:MN' or presse Enter for the time right now:'''
+    error_message = '''Please enter a time in the following format 'HR:MN' or press Enter for the time right now:'''
     while True:
         value = input(prompt)
         if(len(value) == 0):

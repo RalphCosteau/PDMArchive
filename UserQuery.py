@@ -2,6 +2,7 @@ from enum import Enum
 from typing import Optional
 from BookData import Book
 from BookData import Rating
+import UserProfile
 import datetime
 import DB
 
@@ -393,3 +394,14 @@ def readBook(username, isbn, book, startTime, endTime, pgStart, pgEnd):
         return True
     else:
         return False
+
+def get_profile(target_user):
+    num_collections = UserProfile.get_num_collections(target_user)
+    num_followers = UserProfile.get_num_following(target_user)
+    top_ten = UserProfile.get_user_top_ten(target_user)
+    print(f"Collections: {num_collections}")
+    print(f"Followers: {num_followers}")
+    print(f"{target_user}'s top ten:")
+    for book in top_ten:
+        print(book[0])
+
