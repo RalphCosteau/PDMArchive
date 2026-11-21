@@ -130,13 +130,13 @@ def get_top_5_books_month():
     WHERE r.isbn IN
     (SELECT b.isbn
     FROM book b
-    WHERE DATENAME(MONTH, b.release_date) = DATENAME(MONTH, GETDATE()) AND DATENAME(YEAR, b.release_date) = DATENAME(YEAR, GETDATE()))
+    WHERE extract(MONTH FROM b.release_date) = extract(MONTH FROM CURRENT_DATE) AND extract(YEAR FROM b.release_date) = extract(YEAR FROM CURRENT_DATE))
     GROUP BY r.isbn
     ORDER BY AVG(r.stars) DESC
     LIMIT 5""")
     books = []
     for isbn in rows:
-        book = populate_book(isbn, None)
+        book = populate_book(isbn[0], None)
         books.append(book)
     return books
 
@@ -395,6 +395,7 @@ def readBook(username, isbn, book, startTime, endTime, pgStart, pgEnd):
     else:
         return False
 
+
 def get_profile(target_user):
     num_collections = UserProfile.get_num_collections(target_user)
     num_followers = UserProfile.get_num_following(target_user)
@@ -406,4 +407,3 @@ def get_profile(target_user):
     print(f"{target_user}'s top ten:")
     for book in top_ten:
         print(book[0])
-
